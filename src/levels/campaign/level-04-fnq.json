@@ -1,0 +1,118 @@
+{
+  "id": "level-04-fnq",
+  "order": 4,
+  "name": "Far North QLD",
+  "subtitle": "Daintree Rainforest & Great Barrier Reef",
+  "region": "Tropical North Queensland",
+  "postcardText": "Crikey! Cross snapping croc billabongs, crack the Golden Egg to team up with Crikey Steve, and wrestle Chomper the Colossal Saltie!",
+  "isFinale": false,
+  "mapPin": { "x": 416, "y": 108 },
+  "biome": "fnq",
+  "musicTrack": "tropical",
+  "weather": "tropical-rain",
+  "palette": {
+    "skyTop": "#0369a1",
+    "skyBottom": "#5eead4",
+    "farHill": "#115e59",
+    "midHill": "#15803d",
+    "groundTop": "#16a34a",
+    "groundBody": "#713f12",
+    "accent": "#facc15"
+  },
+  "worldWidth": 4400,
+  "worldHeight": 360,
+  "gravity": 880,
+  "vitalityDrainRate": 2.6,
+  "spawn": { "x": 72, "y": 270 },
+  "buddy": {
+    "id": "crikey-steve",
+    "name": "Crikey Steve",
+    "title": "Outback Wildlife Ranger",
+    "quip": "Crikey! What a beauty!",
+    "ability": "croc-wrestle"
+  },
+  "platforms": [
+    { "x": 0, "y": 312, "width": 640, "height": 48, "kind": "ground" },
+    { "x": 220, "y": 250, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 420, "y": 208, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 730, "y": 282, "width": 110, "height": 18, "kind": "crumble" },
+    { "x": 910, "y": 262, "width": 110, "height": 18, "kind": "crumble" },
+    { "x": 1100, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 1250, "y": 244, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 1460, "y": 202, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 1680, "y": 294, "width": 44, "height": 18, "kind": "spring" },
+    { "x": 1850, "y": 240, "width": 130, "height": 18, "kind": "moving", "moveAxis": "x", "moveRange": 90, "moveSpeed": 75, "label": "Reef Raft" },
+    { "x": 2110, "y": 312, "width": 640, "height": 48, "kind": "ground" },
+    { "x": 2260, "y": 248, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 2470, "y": 206, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 2840, "y": 274, "width": 120, "height": 18, "kind": "moving", "moveAxis": "y", "moveRange": 52, "moveSpeed": 62, "label": "Coral Lift" },
+    { "x": 3040, "y": 312, "width": 610, "height": 48, "kind": "ground" },
+    { "x": 3180, "y": 248, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 3390, "y": 204, "width": 120, "height": 18, "kind": "crumble" },
+    { "x": 3740, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 3845, "y": 242, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 4190, "y": 242, "width": 110, "height": 18, "kind": "ledge" }
+  ],
+  "hazards": [
+    { "x": 640, "y": 336, "width": 460, "height": 24, "kind": "water" },
+    { "x": 1760, "y": 336, "width": 350, "height": 24, "kind": "water" },
+    { "x": 2750, "y": 336, "width": 290, "height": 24, "kind": "water" },
+    { "x": 3650, "y": 336, "width": 90, "height": 24, "kind": "water" }
+  ],
+  "pickups": [
+    { "x": 180, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 275, "y": 220, "kind": "snack", "snackType": "mango" },
+    { "x": 475, "y": 178, "kind": "dollarydoo", "value": 10 },
+    { "x": 780, "y": 250, "kind": "dollarydoo", "value": 5 },
+    { "x": 960, "y": 230, "kind": "snack", "snackType": "mango" },
+    { "x": 1170, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 1310, "y": 214, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 1520, "y": 172, "kind": "dollarydoo", "value": 10 },
+    { "x": 1915, "y": 205, "kind": "snack", "snackType": "snag" },
+    { "x": 2190, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 2315, "y": 218, "kind": "snack", "snackType": "lamington" },
+    { "x": 2525, "y": 176, "kind": "dollarydoo", "value": 10 },
+    { "x": 2900, "y": 216, "kind": "snack", "snackType": "mango" },
+    { "x": 3110, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 3240, "y": 218, "kind": "snack", "snackType": "vegemite-toast" },
+    { "x": 3445, "y": 174, "kind": "snack", "snackType": "pavlova" },
+    { "x": 3790, "y": 284, "kind": "snack", "snackType": "meat-pie" }
+  ],
+  "eggs": [
+    { "x": 350, "y": 286, "reward": "buddy" },
+    { "x": 1220, "y": 286, "reward": "surfboard" },
+    { "x": 2390, "y": 286, "reward": "buddy" },
+    { "x": 3330, "y": 286, "reward": "invincible" }
+  ],
+  "checkpoints": [
+    { "x": 2155, "y": 286, "label": "DAINTREE CROC CROSSING" }
+  ],
+  "enemies": [
+    { "x": 490, "y": 288, "type": "saltie", "patrolWidth": 130, "speed": 80 },
+    { "x": 850, "y": 300, "type": "box-stinger", "patrolWidth": 110, "speed": 55 },
+    { "x": 1280, "y": 288, "type": "cassowary", "patrolWidth": 160, "speed": 108 },
+    { "x": 1560, "y": 288, "type": "saltie", "patrolWidth": 130, "speed": 84 },
+    { "x": 1950, "y": 298, "type": "box-stinger", "patrolWidth": 130, "speed": 60 },
+    { "x": 2320, "y": 288, "type": "cassowary", "patrolWidth": 170, "speed": 112 },
+    { "x": 2610, "y": 288, "type": "saltie", "patrolWidth": 130, "speed": 88 },
+    { "x": 3240, "y": 288, "type": "cassowary", "patrolWidth": 160, "speed": 115 },
+    { "x": 3510, "y": 288, "type": "saltie", "patrolWidth": 130, "speed": 90 }
+  ],
+  "signposts": [
+    { "x": 140, "y": 286, "text": "WARNING: CROCS! CRACK THE GOLDEN EGG FOR CRIKEY STEVE!" },
+    { "x": 1135, "y": 286, "text": "CASSOWARIES RUN FAST — TIME YOUR BOOMERANG!" },
+    { "x": 3560, "y": 286, "text": "CRIKEY! CHOMPER THE COLOSSAL SALTIE AHEAD!" }
+  ],
+  "boss": {
+    "archetype": "chomper",
+    "name": "Chomper",
+    "title": "Colossal Daintree Saltie",
+    "introQuip": "CHOMP! DINNER JUST WALKED INTO MY BILLABONG!",
+    "defeatQuip": "SNAP... WHAT A WRESTLE, CRIKEY STEVE!",
+    "arenaStartX": 3760,
+    "x": 4240,
+    "y": 276,
+    "maxHp": 14,
+    "speed": 120
+  }
+}

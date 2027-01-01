@@ -1,0 +1,115 @@
+{
+  "id": "level-01-sydney",
+  "order": 1,
+  "name": "Sydney",
+  "subtitle": "Bondi Beach to the Harbour",
+  "region": "New South Wales",
+  "postcardText": "G'day from Bondi! Dodge the bin chickens, ride a surfboard across the boardwalk, and face Swoopzilla by the Opera House!",
+  "isFinale": false,
+  "mapPin": { "x": 446, "y": 218 },
+  "biome": "sydney",
+  "musicTrack": "coastal",
+  "weather": "none",
+  "palette": {
+    "skyTop": "#0284c7",
+    "skyBottom": "#7dd3fc",
+    "farHill": "#1d4ed8",
+    "midHill": "#15803d",
+    "groundTop": "#facc15",
+    "groundBody": "#d97706",
+    "accent": "#38bdf8"
+  },
+  "worldWidth": 3600,
+  "worldHeight": 360,
+  "gravity": 880,
+  "vitalityDrainRate": 2.1,
+  "spawn": { "x": 72, "y": 270 },
+  "buddy": {
+    "id": "hopo",
+    "name": "Hopo",
+    "title": "Bondi Surf Lifeguard",
+    "quip": "Swim between the flags, mate!",
+    "ability": "rescue-buoy"
+  },
+  "platforms": [
+    { "x": 0, "y": 312, "width": 720, "height": 48, "kind": "ground" },
+    { "x": 260, "y": 252, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 450, "y": 224, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 815, "y": 312, "width": 620, "height": 48, "kind": "ground" },
+    { "x": 960, "y": 248, "width": 112, "height": 18, "kind": "ledge" },
+    { "x": 1120, "y": 200, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 1340, "y": 294, "width": 44, "height": 18, "kind": "spring" },
+    { "x": 1525, "y": 270, "width": 120, "height": 18, "kind": "moving", "moveAxis": "x", "moveRange": 80, "moveSpeed": 65, "label": "Manly Ferry" },
+    { "x": 1760, "y": 312, "width": 560, "height": 48, "kind": "ground" },
+    { "x": 1920, "y": 248, "width": 128, "height": 18, "kind": "ledge" },
+    { "x": 2120, "y": 216, "width": 120, "height": 18, "kind": "crumble" },
+    { "x": 2410, "y": 312, "width": 460, "height": 48, "kind": "ground" },
+    { "x": 2520, "y": 246, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 2710, "y": 212, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 2940, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 3040, "y": 246, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 3390, "y": 246, "width": 110, "height": 18, "kind": "ledge" }
+  ],
+  "hazards": [
+    { "x": 720, "y": 336, "width": 95, "height": 24, "kind": "water" },
+    { "x": 1435, "y": 336, "width": 325, "height": 24, "kind": "water" },
+    { "x": 2320, "y": 336, "width": 90, "height": 24, "kind": "water" },
+    { "x": 2870, "y": 336, "width": 70, "height": 24, "kind": "water" }
+  ],
+  "pickups": [
+    { "x": 190, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 295, "y": 224, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 340, "y": 224, "kind": "dollarydoo", "value": 5 },
+    { "x": 500, "y": 196, "kind": "snack", "snackType": "mango" },
+    { "x": 640, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 880, "y": 284, "kind": "snack", "snackType": "tim-tam" },
+    { "x": 1005, "y": 220, "kind": "dollarydoo", "value": 5 },
+    { "x": 1175, "y": 170, "kind": "snack", "snackType": "snag" },
+    { "x": 1270, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 1580, "y": 235, "kind": "snack", "snackType": "vegemite-toast" },
+    { "x": 1840, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 1980, "y": 218, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 2180, "y": 186, "kind": "dollarydoo", "value": 10 },
+    { "x": 2470, "y": 284, "kind": "snack", "snackType": "lamington" },
+    { "x": 2580, "y": 216, "kind": "dollarydoo", "value": 5 },
+    { "x": 2760, "y": 182, "kind": "snack", "snackType": "pavlova" },
+    { "x": 2990, "y": 284, "kind": "snack", "snackType": "meat-pie" }
+  ],
+  "eggs": [
+    { "x": 405, "y": 286, "reward": "surfboard" },
+    { "x": 1060, "y": 286, "reward": "buddy" },
+    { "x": 2030, "y": 286, "reward": "boomerang" },
+    { "x": 2650, "y": 286, "reward": "invincible" }
+  ],
+  "checkpoints": [
+    { "x": 1810, "y": 286, "label": "CIRCULAR QUAY SERVO" }
+  ],
+  "enemies": [
+    { "x": 540, "y": 288, "type": "bin-chicken", "patrolWidth": 130, "speed": 65 },
+    { "x": 920, "y": 210, "type": "magpie", "patrolWidth": 160, "speed": 85 },
+    { "x": 1220, "y": 288, "type": "bin-chicken", "patrolWidth": 140, "speed": 72 },
+    { "x": 1620, "y": 300, "type": "bluebottle", "patrolWidth": 120, "speed": 50 },
+    { "x": 1960, "y": 288, "type": "bin-chicken", "patrolWidth": 130, "speed": 75 },
+    { "x": 2220, "y": 195, "type": "magpie", "patrolWidth": 150, "speed": 90 },
+    { "x": 2580, "y": 288, "type": "bin-chicken", "patrolWidth": 140, "speed": 78 },
+    { "x": 2740, "y": 220, "type": "magpie", "patrolWidth": 120, "speed": 92 }
+  ],
+  "signposts": [
+    { "x": 145, "y": 286, "text": "G'DAY! THROW BOOMERANG (X) TO CRACK EMU EGGS!" },
+    { "x": 850, "y": 286, "text": "MIND THE SWOOPING MAGPIES & BIN CHICKENS!" },
+    { "x": 1310, "y": 286, "text": "BOUNCE ON THE HILLS HOIST TO CATCH THE FERRY!" },
+    { "x": 2810, "y": 286, "text": "OPERA HOUSE AHEAD: SWOOPZILLA GUARDING THE PIER!" }
+  ],
+  "boss": {
+    "archetype": "swoopzilla",
+    "name": "Swoopzilla",
+    "title": "King of the Bin Chickens",
+    "introQuip": "SQUAWK! HAND OVER YOUR CHIPS & MEAT PIE!",
+    "defeatQuip": "NOOO! MY BIN-JUICE EMPIRE!",
+    "arenaStartX": 2960,
+    "x": 3440,
+    "y": 225,
+    "maxHp": 8,
+    "speed": 95
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": "level-06-tasmania",
+  "order": 6,
+  "name": "Tasmania Finale",
+  "subtitle": "Cradle Mountain & Bunyip's Lair",
+  "region": "Tasmania",
+  "postcardText": "The final leg! Brave howling alpine winds and Tassie Devils with Wedge the Eagle, defeat the Mythical Bunyip, and rescue Digger & the Golden Meat Pie!",
+  "isFinale": true,
+  "mapPin": { "x": 414, "y": 282 },
+  "biome": "tasmania",
+  "musicTrack": "alpine",
+  "weather": "alpine-wind",
+  "palette": {
+    "skyTop": "#1e1b4b",
+    "skyBottom": "#6366f1",
+    "farHill": "#312e81",
+    "midHill": "#1e293b",
+    "groundTop": "#38bdf8",
+    "groundBody": "#475569",
+    "accent": "#a855f7"
+  },
+  "worldWidth": 4800,
+  "worldHeight": 360,
+  "gravity": 880,
+  "vitalityDrainRate": 2.95,
+  "spawn": { "x": 72, "y": 270 },
+  "buddy": {
+    "id": "wedge",
+    "name": "Wedge & Tilly",
+    "title": "Wedge-Tailed Eagle & Quokka",
+    "quip": "Too easy, legend — hang on tight!",
+    "ability": "eagle-swoop"
+  },
+  "platforms": [
+    { "x": 0, "y": 312, "width": 640, "height": 48, "kind": "ground" },
+    { "x": 220, "y": 250, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 420, "y": 206, "width": 110, "height": 18, "kind": "crumble" },
+    { "x": 730, "y": 274, "width": 115, "height": 18, "kind": "crumble" },
+    { "x": 925, "y": 244, "width": 125, "height": 18, "kind": "moving", "moveAxis": "x", "moveRange": 85, "moveSpeed": 85, "label": "Alpine Cable" },
+    { "x": 1185, "y": 312, "width": 640, "height": 48, "kind": "ground" },
+    { "x": 1330, "y": 246, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 1545, "y": 202, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 1750, "y": 294, "width": 44, "height": 18, "kind": "spring" },
+    { "x": 1920, "y": 236, "width": 140, "height": 18, "kind": "ledge" },
+    { "x": 2150, "y": 268, "width": 120, "height": 18, "kind": "moving", "moveAxis": "y", "moveRange": 55, "moveSpeed": 72, "label": "Dove Lake Raft" },
+    { "x": 2350, "y": 312, "width": 620, "height": 48, "kind": "ground" },
+    { "x": 2500, "y": 246, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 2710, "y": 202, "width": 120, "height": 18, "kind": "crumble" },
+    { "x": 3060, "y": 276, "width": 115, "height": 18, "kind": "crumble" },
+    { "x": 3255, "y": 246, "width": 120, "height": 18, "kind": "moving", "moveAxis": "x", "moveRange": 85, "moveSpeed": 90, "label": "Mist Bridge" },
+    { "x": 3510, "y": 312, "width": 540, "height": 48, "kind": "ground" },
+    { "x": 3650, "y": 246, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 3850, "y": 202, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 4140, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 4240, "y": 240, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 4590, "y": 240, "width": 110, "height": 18, "kind": "ledge" }
+  ],
+  "hazards": [
+    { "x": 640, "y": 336, "width": 545, "height": 24, "kind": "water" },
+    { "x": 1825, "y": 336, "width": 525, "height": 24, "kind": "water" },
+    { "x": 2970, "y": 336, "width": 540, "height": 24, "kind": "water" },
+    { "x": 4050, "y": 336, "width": 90, "height": 24, "kind": "water" },
+    { "x": 1610, "y": 296, "width": 44, "height": 16, "kind": "spikes" },
+    { "x": 2820, "y": 284, "width": 24, "height": 24, "kind": "rolling-spawner", "intervalMs": 2900, "speed": 160 }
+  ],
+  "pickups": [
+    { "x": 180, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 275, "y": 220, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 470, "y": 176, "kind": "dollarydoo", "value": 15 },
+    { "x": 785, "y": 244, "kind": "snack", "snackType": "tim-tam" },
+    { "x": 985, "y": 208, "kind": "dollarydoo", "value": 10 },
+    { "x": 1260, "y": 284, "kind": "snack", "snackType": "snag" },
+    { "x": 1390, "y": 216, "kind": "dollarydoo", "value": 10 },
+    { "x": 1600, "y": 172, "kind": "snack", "snackType": "mango" },
+    { "x": 1990, "y": 204, "kind": "dollarydoo", "value": 15 },
+    { "x": 2210, "y": 212, "kind": "snack", "snackType": "lamington" },
+    { "x": 2430, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 2555, "y": 216, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 2765, "y": 172, "kind": "dollarydoo", "value": 15 },
+    { "x": 3115, "y": 246, "kind": "snack", "snackType": "vegemite-toast" },
+    { "x": 3315, "y": 212, "kind": "dollarydoo", "value": 15 },
+    { "x": 3590, "y": 284, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 3705, "y": 216, "kind": "dollarydoo", "value": 15 },
+    { "x": 3905, "y": 172, "kind": "snack", "snackType": "pavlova" },
+    { "x": 4195, "y": 284, "kind": "snack", "snackType": "snag" }
+  ],
+  "eggs": [
+    { "x": 345, "y": 286, "reward": "surfboard" },
+    { "x": 1295, "y": 286, "reward": "buddy" },
+    { "x": 2475, "y": 286, "reward": "invincible" },
+    { "x": 3760, "y": 286, "reward": "buddy" }
+  ],
+  "checkpoints": [
+    { "x": 2395, "y": 286, "label": "CRADLE MTN HUT" }
+  ],
+  "enemies": [
+    { "x": 480, "y": 288, "type": "tassie-devil", "patrolWidth": 150, "speed": 115 },
+    { "x": 1340, "y": 288, "type": "tiger-snake", "patrolWidth": 140, "speed": 96 },
+    { "x": 1560, "y": 288, "type": "tassie-devil", "patrolWidth": 150, "speed": 120 },
+    { "x": 1990, "y": 210, "type": "tiger-snake", "patrolWidth": 100, "speed": 90 },
+    { "x": 2540, "y": 288, "type": "tassie-devil", "patrolWidth": 160, "speed": 125 },
+    { "x": 2760, "y": 288, "type": "tiger-snake", "patrolWidth": 140, "speed": 102 },
+    { "x": 3620, "y": 288, "type": "tassie-devil", "patrolWidth": 160, "speed": 128 },
+    { "x": 3890, "y": 288, "type": "tiger-snake", "patrolWidth": 140, "speed": 108 }
+  ],
+  "signposts": [
+    { "x": 140, "y": 286, "text": "CRADLE MOUNTAIN! TASSIE DEVILS SPIN LIKE TORNADOES!" },
+    { "x": 1230, "y": 286, "text": "WEDGE THE EAGLE CATCHES YOU OVER ALPINE CHASMS!" },
+    { "x": 3940, "y": 286, "text": "BUNYIP'S LAIR! RESCUE DIGGER & THE GOLDEN MEAT PIE!" }
+  ],
+  "boss": {
+    "archetype": "bunyip",
+    "name": "The Mythical Bunyip",
+    "title": "Billabong Legend & Pie Snatcher",
+    "introQuip": "ROOOAAR! THE GOLDEN MEAT PIE IS MINE FOREVER!",
+    "defeatQuip": "FAIR DINKUM... YOU'RE A TRUE WONDER MATE...",
+    "arenaStartX": 4160,
+    "x": 4620,
+    "y": 244,
+    "maxHp": 20,
+    "speed": 142
+  }
+}

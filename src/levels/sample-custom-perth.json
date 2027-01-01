@@ -1,0 +1,88 @@
+{
+  "id": "custom-07-perth-rottnest",
+  "order": 7,
+  "name": "Perth & Rottnest",
+  "subtitle": "Bonus Level 7 — Quokka Coast & Fremantle Doctor",
+  "region": "Western Australia",
+  "postcardText": "Sample Custom Level 7! Carve along Cottesloe Beach, ride the Rottnest Ferry, and challenge the Sunset Pirate Boss!",
+  "isFinale": false,
+  "mapPin": { "x": 196, "y": 214 },
+  "biome": "custom",
+  "musicTrack": "coastal",
+  "weather": "none",
+  "palette": {
+    "skyTop": "#1d4ed8",
+    "skyBottom": "#fde68a",
+    "farHill": "#1e40af",
+    "midHill": "#15803d",
+    "groundTop": "#facc15",
+    "groundBody": "#c2410c",
+    "accent": "#f97316"
+  },
+  "worldWidth": 2600,
+  "worldHeight": 360,
+  "gravity": 880,
+  "vitalityDrainRate": 2.3,
+  "spawn": { "x": 72, "y": 270 },
+  "buddy": {
+    "id": "wedge",
+    "name": "Tilly & Wedge",
+    "title": "Rottnest Quokka Crew",
+    "quip": "Smile for a quokka selfie, mate!",
+    "ability": "eagle-swoop"
+  },
+  "platforms": [
+    { "x": 0, "y": 312, "width": 760, "height": 48, "kind": "ground" },
+    { "x": 280, "y": 248, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 490, "y": 208, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 860, "y": 270, "width": 130, "height": 18, "kind": "moving", "moveAxis": "x", "moveRange": 80, "moveSpeed": 72, "label": "Rotto Ferry" },
+    { "x": 1110, "y": 312, "width": 720, "height": 48, "kind": "ground" },
+    { "x": 1280, "y": 246, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 1520, "y": 210, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 1940, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 2060, "y": 244, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 2380, "y": 244, "width": 110, "height": 18, "kind": "ledge" }
+  ],
+  "hazards": [
+    { "x": 760, "y": 336, "width": 350, "height": 24, "kind": "water" },
+    { "x": 1830, "y": 336, "width": 110, "height": 24, "kind": "water" }
+  ],
+  "pickups": [
+    { "x": 210, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 335, "y": 218, "kind": "snack", "snackType": "mango" },
+    { "x": 540, "y": 178, "kind": "dollarydoo", "value": 10 },
+    { "x": 925, "y": 232, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 1340, "y": 216, "kind": "snack", "snackType": "snag" },
+    { "x": 1570, "y": 180, "kind": "snack", "snackType": "pavlova" },
+    { "x": 2000, "y": 284, "kind": "snack", "snackType": "meat-pie" }
+  ],
+  "eggs": [
+    { "x": 420, "y": 286, "reward": "surfboard" },
+    { "x": 1220, "y": 286, "reward": "buddy" },
+    { "x": 1680, "y": 286, "reward": "invincible" }
+  ],
+  "checkpoints": [
+    { "x": 1155, "y": 286, "label": "ROTTNEST BAKERY" }
+  ],
+  "enemies": [
+    { "x": 580, "y": 288, "type": "seagull", "patrolWidth": 140, "speed": 90 },
+    { "x": 1380, "y": 288, "type": "boxing-roo", "patrolWidth": 150, "speed": 95 },
+    { "x": 1620, "y": 288, "type": "bin-chicken", "patrolWidth": 130, "speed": 85 }
+  ],
+  "signposts": [
+    { "x": 145, "y": 286, "text": "WELCOME TO WA! CUSTOM LEVELS WORK JUST LIKE CAMPAIGN STAGES!" },
+    { "x": 1760, "y": 286, "text": "BOSS AHEAD AT ROTTNEST LIGHTHOUSE!" }
+  ],
+  "boss": {
+    "archetype": "swoopzilla",
+    "name": "Captain Squawk",
+    "title": "Indian Ocean Chip Bandit",
+    "introQuip": "AHOY! HAND OVER THAT ROTTNEST MEAT PIE!",
+    "defeatQuip": "CRIKEY! BACK TO FREO I GO!",
+    "arenaStartX": 1960,
+    "x": 2440,
+    "y": 226,
+    "maxHp": 10,
+    "speed": 110
+  }
+}

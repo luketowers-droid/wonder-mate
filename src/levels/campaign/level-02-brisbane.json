@@ -1,0 +1,115 @@
+{
+  "id": "level-02-brisbane",
+  "order": 2,
+  "name": "Brisbane",
+  "subtitle": "South Bank & Jacaranda Suburbs",
+  "region": "Queensland",
+  "postcardText": "Sunny Brissie! Bounce off backyard Hills Hoists, team up with Bazza the Blue Heeler for Keepy-Uppy jumps, and topple Big Bruce!",
+  "isFinale": false,
+  "mapPin": { "x": 458, "y": 174 },
+  "biome": "brisbane",
+  "musicTrack": "suburbs",
+  "weather": "none",
+  "palette": {
+    "skyTop": "#0ea5e9",
+    "skyBottom": "#bae6fd",
+    "farHill": "#4f46e5",
+    "midHill": "#16a34a",
+    "groundTop": "#22c55e",
+    "groundBody": "#92400e",
+    "accent": "#a855f7"
+  },
+  "worldWidth": 3900,
+  "worldHeight": 360,
+  "gravity": 880,
+  "vitalityDrainRate": 2.3,
+  "spawn": { "x": 72, "y": 270 },
+  "buddy": {
+    "id": "bazza",
+    "name": "Bazza the Blue Heeler",
+    "title": "Playful Brisbane Pup",
+    "quip": "For real life! Keepy-uppy!",
+    "ability": "keepy-uppy"
+  },
+  "platforms": [
+    { "x": 0, "y": 312, "width": 680, "height": 48, "kind": "ground" },
+    { "x": 240, "y": 252, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 430, "y": 208, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 610, "y": 294, "width": 44, "height": 18, "kind": "spring" },
+    { "x": 775, "y": 240, "width": 150, "height": 18, "kind": "ledge" },
+    { "x": 965, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 1140, "y": 246, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 1340, "y": 206, "width": 110, "height": 18, "kind": "crumble" },
+    { "x": 1720, "y": 260, "width": 120, "height": 18, "kind": "moving", "moveAxis": "y", "moveRange": 55, "moveSpeed": 55, "label": "CityCat" },
+    { "x": 1915, "y": 312, "width": 600, "height": 48, "kind": "ground" },
+    { "x": 2060, "y": 248, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 2260, "y": 200, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 2440, "y": 294, "width": 44, "height": 18, "kind": "spring" },
+    { "x": 2610, "y": 236, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 2810, "y": 312, "width": 360, "height": 48, "kind": "ground" },
+    { "x": 2930, "y": 246, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 3240, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 3340, "y": 244, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 3690, "y": 244, "width": 110, "height": 18, "kind": "ledge" }
+  ],
+  "hazards": [
+    { "x": 680, "y": 336, "width": 285, "height": 24, "kind": "water" },
+    { "x": 1625, "y": 336, "width": 290, "height": 24, "kind": "water" },
+    { "x": 2515, "y": 336, "width": 295, "height": 24, "kind": "water" },
+    { "x": 3170, "y": 336, "width": 70, "height": 24, "kind": "water" }
+  ],
+  "pickups": [
+    { "x": 200, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 290, "y": 222, "kind": "snack", "snackType": "mango" },
+    { "x": 475, "y": 178, "kind": "dollarydoo", "value": 10 },
+    { "x": 845, "y": 208, "kind": "snack", "snackType": "lamington" },
+    { "x": 1040, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 1200, "y": 216, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 1390, "y": 176, "kind": "dollarydoo", "value": 10 },
+    { "x": 1520, "y": 284, "kind": "snack", "snackType": "tim-tam" },
+    { "x": 1775, "y": 205, "kind": "snack", "snackType": "snag" },
+    { "x": 1990, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 2120, "y": 218, "kind": "snack", "snackType": "vegemite-toast" },
+    { "x": 2310, "y": 170, "kind": "dollarydoo", "value": 10 },
+    { "x": 2670, "y": 206, "kind": "snack", "snackType": "mango" },
+    { "x": 2880, "y": 284, "kind": "dollarydoo", "value": 5 },
+    { "x": 2985, "y": 216, "kind": "snack", "snackType": "pavlova" },
+    { "x": 3290, "y": 284, "kind": "snack", "snackType": "meat-pie" }
+  ],
+  "eggs": [
+    { "x": 370, "y": 286, "reward": "buddy" },
+    { "x": 1100, "y": 286, "reward": "surfboard" },
+    { "x": 2180, "y": 286, "reward": "buddy" },
+    { "x": 2860, "y": 286, "reward": "invincible" }
+  ],
+  "checkpoints": [
+    { "x": 1965, "y": 286, "label": "SOUTH BANK MILK BAR" }
+  ],
+  "enemies": [
+    { "x": 490, "y": 288, "type": "cane-toad", "patrolWidth": 120, "speed": 70 },
+    { "x": 1080, "y": 288, "type": "brush-turkey", "patrolWidth": 150, "speed": 85 },
+    { "x": 1440, "y": 288, "type": "cane-toad", "patrolWidth": 130, "speed": 76 },
+    { "x": 1560, "y": 210, "type": "possum", "patrolWidth": 120, "speed": 80 },
+    { "x": 2120, "y": 288, "type": "brush-turkey", "patrolWidth": 150, "speed": 88 },
+    { "x": 2340, "y": 288, "type": "cane-toad", "patrolWidth": 120, "speed": 82 },
+    { "x": 2670, "y": 208, "type": "possum", "patrolWidth": 100, "speed": 85 },
+    { "x": 3040, "y": 288, "type": "brush-turkey", "patrolWidth": 130, "speed": 92 }
+  ],
+  "signposts": [
+    { "x": 150, "y": 286, "text": "CRACK THE GOLDEN EGG TO TEAM UP WITH BAZZA!" },
+    { "x": 1000, "y": 286, "text": "KEEPY-UPPY ZONE! JUMP MID-AIR WITH BAZZA'S BALLOON!" },
+    { "x": 2830, "y": 286, "text": "BIG BRUCE THE GIANT CANE TOAD UP AHEAD!" }
+  ],
+  "boss": {
+    "archetype": "big-bruce",
+    "name": "Big Bruce",
+    "title": "Colossal Queensland Cane Toad",
+    "introQuip": "RIBBIT! NOBODY LEAVES BRISSIE WITH MY LAGOON!",
+    "defeatQuip": "CROAK... FAIR PLAY, LITTLE BLUE PUP...",
+    "arenaStartX": 3260,
+    "x": 3740,
+    "y": 270,
+    "maxHp": 10,
+    "speed": 105
+  }
+}

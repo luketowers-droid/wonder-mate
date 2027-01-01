@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Wonder Mate: Great Aussie Adventure — A 16-bit side-scrolling retro adventure across 6 Australian regions inspired by classic Wonder Boy."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Wonder Mate: Great Aussie Adventure</title>
+  </head>
+  <body>
+    <div class="cabinet-shell">
+      <header class="arcade-bar" aria-label="Game toolbar">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">AU</span>
+          <span class="brand-title">WONDER MATE</span>
+          <span class="brand-sub">Great Aussie Adventure</span>
+        </div>
+
+        <nav class="toolbar" aria-label="Quick controls">
+          <button type="button" id="btn-mute" class="tool-btn" aria-pressed="false">
+            Sound: ON
+          </button>
+          <button type="button" id="btn-crt" class="tool-btn" aria-pressed="false">
+            CRT: OFF
+          </button>
+          <button type="button" id="btn-touch-toggle" class="tool-btn" aria-pressed="false">
+            Touch Pad
+          </button>
+          <button type="button" id="btn-custom-level" class="tool-btn tool-btn--accent">
+            + Custom Level
+          </button>
+          <button type="button" id="btn-controls" class="tool-btn">
+            Controls
+          </button>
+        </nav>
+      </header>
+
+      <main class="stage-wrap">
+        <div class="crt-frame" id="crt-frame">
+          <div id="game-root" tabindex="0" aria-label="Wonder Mate 16-bit side-scrolling game canvas"></div>
+          <div class="crt-scanlines" aria-hidden="true"></div>
+        </div>
+      </main>
+
+      <!-- Responsive Mobile / Touch Arcade Controls (auto-shown on coarse pointers or via toggle) -->
+      <section class="touch-controls" id="touch-controls" aria-label="Mobile arcade controls">
+        <div class="touch-dpad">
+          <button type="button" class="pad-btn" data-touch="left" aria-label="Move left">◀</button>
+          <button type="button" class="pad-btn" data-touch="right" aria-label="Move right">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button type="button" class="pad-btn pad-btn--buddy" data-touch="buddy" aria-label="Summon Aussie Buddy">
+            MATE
+          </button>
+          <button type="button" class="pad-btn pad-btn--throw" data-touch="throw" aria-label="Throw Boomerang">
+            RANG
+          </button>
+          <button type="button" class="pad-btn pad-btn--jump" data-touch="jump" aria-label="Jump">
+            JUMP
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Native Modal Dialog: Custom Level JSON Loader (Level 7+ Extensibility) -->
+    <dialog id="custom-level-dialog" closedby="any" aria-labelledby="custom-level-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h1 id="custom-level-title">Custom Level JSON Loader (Level 7+)</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="icon-close" aria-label="Close custom level loader">
+              ✕
+            </button>
+          </form>
+        </div>
+
+        <p class="modal-lead">
+          Add new Australian destinations (Perth, Adelaide, Darwin, Gold Coast…) by loading a
+          validated JSON level file, or test our bonus <strong>Perth &amp; Rottnest</strong> template.
+        </p>
+
+        <div class="modal-actions-row">
+          <button type="button" id="btn-load-perth" class="tool-btn tool-btn--accent" autofocus>
+            Load Perth Level 7 Template
+          </button>
+          <button type="button" id="btn-download-template" class="tool-btn">
+            Download Template JSON
+          </button>
+          <label class="tool-btn file-label">
+            Upload .json File
+            <input type="file" id="input-level-file" accept=".json,application/json" />
+          </label>
+        </div>
+
+        <label class="field-label" for="textarea-level-json">Level JSON Definition</label>
+        <textarea
+          id="textarea-level-json"
+          class="json-textarea"
+          rows="10"
+          spellcheck="false"
+          placeholder='Paste a Wonder Mate level JSON here or click "Load Perth Level 7 Template"...'
+        ></textarea>
+
+        <div id="custom-level-feedback" class="feedback-box" role="status" aria-live="polite"></div>
+
+        <div class="saved-custom-section">
+          <h2>Saved Custom Levels</h2>
+          <ul id="saved-custom-list" class="saved-custom-list"></ul>
+        </div>
+
+        <div class="modal-foot">
+          <form method="dialog">
+            <button type="submit" value="cancel" class="tool-btn">Close</button>
+          </form>
+          <button type="button" id="btn-validate-save" class="tool-btn tool-btn--green">
+            Validate &amp; Add to Map
+          </button>
+          <button type="button" id="btn-validate-play" class="tool-btn tool-btn--gold">
+            Validate &amp; Play Now
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Controls & Aussie Guide -->
+    <dialog id="controls-dialog" closedby="any" aria-labelledby="controls-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h1 id="controls-title">How to Play Wonder Mate</h1>
+          <form method="dialog">
+            <button type="submit" value="close" class="icon-close" aria-label="Close controls guide">
+              ✕
+            </button>
+          </form>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-group">
+            <h2>Keyboard &amp; Gamepad</h2>
+            <ul>
+              <li><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> — Run &amp; carve</li>
+              <li><kbd>Space</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> / <kbd>Z</kbd> — Jump (2× with Double-Pluggers or Bazza!)</li>
+              <li><kbd>X</kbd> / <kbd>J</kbd> / <kbd>Shift</kbd> — Throw Returning Boomerang</li>
+              <li><kbd>C</kbd> / <kbd>E</kbd> / <kbd>K</kbd> — Summon Regional Mate when bar hits 100%</li>
+              <li><kbd>P</kbd> / <kbd>Esc</kbd> — Smoko Break (Pause)</li>
+            </ul>
+          </div>
+
+          <div class="control-group">
+            <h2>Classic Wonder Boy Rules</h2>
+            <ul>
+              <li><strong>Tucker Bar</strong>: Constantly ticks down — munch Meat Pies, Vegemite Toast, Snags &amp; Mangoes!</li>
+              <li><strong>Giant Emu Eggs</strong>: Hit twice with your Boomerang (or stomp) for Surfboards, Steel Boomerangs, Vegemite Invincibility, or Golden Buddy Eggs!</li>
+              <li><strong>Big Dave's Servo</strong>: Spend Dollarydoos between levels on permanent Aussie gear.</li>
+              <li><strong>6 Regional Mates</strong>: Hopo, Bazza the Blue Heeler, Macca, Crikey Steve, Bushie Trev, and Wedge &amp; Tilly!</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <form method="dialog">
+            <button type="submit" value="ok" class="tool-btn tool-btn--gold" autofocus>
+              Ripper, Let's Play!
+            </button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,121 @@
+{
+  "id": "level-05-uluru",
+  "order": 5,
+  "name": "Uluru Red Centre",
+  "subtitle": "Outback Mesas & Drop-Bear Country",
+  "region": "Northern Territory",
+  "postcardText": "Next servo 400km! Dodge rolling spinifex boulders, boxing roos, and ambush drop bears with Bushie Trev before taking on Bazza-Claw!",
+  "isFinale": false,
+  "mapPin": { "x": 306, "y": 176 },
+  "biome": "uluru",
+  "musicTrack": "outback",
+  "weather": "outback-heat",
+  "palette": {
+    "skyTop": "#7c2d12",
+    "skyBottom": "#fb923c",
+    "farHill": "#9a3412",
+    "midHill": "#c2410c",
+    "groundTop": "#ea580c",
+    "groundBody": "#9a3412",
+    "accent": "#fde047"
+  },
+  "worldWidth": 4600,
+  "worldHeight": 360,
+  "gravity": 880,
+  "vitalityDrainRate": 2.85,
+  "spawn": { "x": 72, "y": 270 },
+  "buddy": {
+    "id": "bushie-trev",
+    "name": "Bushie Trev",
+    "title": "Red Centre Tucker Guide",
+    "quip": "Fair dinkum bush tucker right here!",
+    "ability": "bush-tucker"
+  },
+  "platforms": [
+    { "x": 0, "y": 312, "width": 720, "height": 48, "kind": "ground" },
+    { "x": 260, "y": 250, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 470, "y": 208, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 815, "y": 312, "width": 700, "height": 48, "kind": "ground" },
+    { "x": 960, "y": 244, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 1160, "y": 198, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 1440, "y": 294, "width": 44, "height": 18, "kind": "spring" },
+    { "x": 1615, "y": 234, "width": 140, "height": 18, "kind": "crumble" },
+    { "x": 1835, "y": 262, "width": 120, "height": 18, "kind": "moving", "moveAxis": "x", "moveRange": 90, "moveSpeed": 82, "label": "Road Train" },
+    { "x": 2100, "y": 312, "width": 680, "height": 48, "kind": "ground" },
+    { "x": 2250, "y": 248, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 2470, "y": 204, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 2880, "y": 274, "width": 110, "height": 18, "kind": "crumble" },
+    { "x": 3070, "y": 246, "width": 120, "height": 18, "kind": "moving", "moveAxis": "y", "moveRange": 55, "moveSpeed": 68, "label": "Heat Thermal" },
+    { "x": 3270, "y": 312, "width": 580, "height": 48, "kind": "ground" },
+    { "x": 3420, "y": 246, "width": 130, "height": 18, "kind": "ledge" },
+    { "x": 3630, "y": 202, "width": 120, "height": 18, "kind": "ledge" },
+    { "x": 3940, "y": 312, "width": 660, "height": 48, "kind": "ground" },
+    { "x": 4045, "y": 242, "width": 110, "height": 18, "kind": "ledge" },
+    { "x": 4390, "y": 242, "width": 110, "height": 18, "kind": "ledge" }
+  ],
+  "hazards": [
+    { "x": 720, "y": 336, "width": 95, "height": 24, "kind": "spikes" },
+    { "x": 1515, "y": 336, "width": 585, "height": 24, "kind": "spikes" },
+    { "x": 2780, "y": 336, "width": 490, "height": 24, "kind": "spikes" },
+    { "x": 3850, "y": 336, "width": 90, "height": 24, "kind": "spikes" },
+    { "x": 1460, "y": 284, "width": 24, "height": 24, "kind": "rolling-spawner", "intervalMs": 3200, "speed": 145 },
+    { "x": 2720, "y": 284, "width": 24, "height": 24, "kind": "rolling-spawner", "intervalMs": 3000, "speed": 155 }
+  ],
+  "pickups": [
+    { "x": 190, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 315, "y": 220, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 520, "y": 178, "kind": "dollarydoo", "value": 10 },
+    { "x": 900, "y": 284, "kind": "snack", "snackType": "snag" },
+    { "x": 1015, "y": 214, "kind": "dollarydoo", "value": 10 },
+    { "x": 1220, "y": 168, "kind": "snack", "snackType": "mango" },
+    { "x": 1680, "y": 202, "kind": "dollarydoo", "value": 10 },
+    { "x": 1900, "y": 224, "kind": "snack", "snackType": "vegemite-toast" },
+    { "x": 2190, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 2310, "y": 218, "kind": "snack", "snackType": "meat-pie" },
+    { "x": 2525, "y": 174, "kind": "dollarydoo", "value": 15 },
+    { "x": 2935, "y": 242, "kind": "snack", "snackType": "tim-tam" },
+    { "x": 3125, "y": 190, "kind": "snack", "snackType": "snag" },
+    { "x": 3350, "y": 284, "kind": "dollarydoo", "value": 10 },
+    { "x": 3480, "y": 216, "kind": "snack", "snackType": "lamington" },
+    { "x": 3685, "y": 172, "kind": "snack", "snackType": "pavlova" },
+    { "x": 3990, "y": 284, "kind": "snack", "snackType": "meat-pie" }
+  ],
+  "eggs": [
+    { "x": 390, "y": 286, "reward": "surfboard" },
+    { "x": 1080, "y": 286, "reward": "buddy" },
+    { "x": 2380, "y": 286, "reward": "rotten" },
+    { "x": 2610, "y": 286, "reward": "invincible" },
+    { "x": 3550, "y": 286, "reward": "buddy" }
+  ],
+  "checkpoints": [
+    { "x": 2145, "y": 286, "label": "OUTBACK ROADHOUSE 400KM" }
+  ],
+  "enemies": [
+    { "x": 540, "y": 288, "type": "boxing-roo", "patrolWidth": 150, "speed": 96 },
+    { "x": 960, "y": 170, "type": "drop-bear", "patrolWidth": 120, "speed": 90 },
+    { "x": 1260, "y": 288, "type": "redback", "patrolWidth": 140, "speed": 84 },
+    { "x": 1680, "y": 208, "type": "redback", "patrolWidth": 100, "speed": 82 },
+    { "x": 2320, "y": 288, "type": "boxing-roo", "patrolWidth": 160, "speed": 105 },
+    { "x": 2540, "y": 166, "type": "drop-bear", "patrolWidth": 130, "speed": 95 },
+    { "x": 3390, "y": 288, "type": "boxing-roo", "patrolWidth": 150, "speed": 108 },
+    { "x": 3620, "y": 162, "type": "drop-bear", "patrolWidth": 130, "speed": 98 },
+    { "x": 3740, "y": 288, "type": "redback", "patrolWidth": 120, "speed": 90 }
+  ],
+  "signposts": [
+    { "x": 140, "y": 286, "text": "NEXT SERVO 400KM! KEEP YOUR TUCKER BAR FULL!" },
+    { "x": 860, "y": 286, "text": "LOOK UP! DROP BEARS & ROLLING SPINIFEX AHEAD!" },
+    { "x": 3770, "y": 286, "text": "BAZZA-CLAW THE DROP-BEAR KING BLOCKS ULURU RIDGE!" }
+  ],
+  "boss": {
+    "archetype": "bazza-claw",
+    "name": "Bazza-Claw",
+    "title": "Drop-Bear King of the Red Centre",
+    "introQuip": "GRRR! SHOULD'VE PUT VEGEMITE BEHIND YOUR EARS!",
+    "defeatQuip": "NOOO! THE BUNYIP TOOK DIGGER SOUTH TO TASSIE!",
+    "arenaStartX": 3960,
+    "x": 4440,
+    "y": 250,
+    "maxHp": 16,
+    "speed": 130
+  }
+}
