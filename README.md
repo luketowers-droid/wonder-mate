@@ -1,5 +1,7 @@
 # Wonder Mate: Great Aussie Adventure
 
+**Play Live on Vercel:** https://wonder-mate-seven.vercel.app
+
 A 16-bit retro side-scrolling adventure game inspired by classic *Wonder Boy* (1986 & *Monster Land*), set across 6 iconic Australian regions — built with **Phaser 3 + TypeScript + Vite** and hosted on **Vercel**.
 
 ## Features
