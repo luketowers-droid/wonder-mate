@@ -6,7 +6,7 @@
   "region": "Victoria",
   "postcardText": "Four seasons in one day! Ride moving W-Class trams, sip Macca's flat white turbo shot, and outsmart the Runaway Ding-Ding Mega Tram!",
   "isFinale": false,
-  "mapPin": { "x": 404, "y": 244 },
+  "mapPin": { "x": 726, "y": 566 },
   "biome": "melbourne",
   "musicTrack": "urban",
   "weather": "four-seasons",
@@ -86,6 +86,22 @@
   ],
   "checkpoints": [
     { "x": 2295, "y": 286, "label": "FLINDERS ST COFFEE CART" }
+  ],
+  "shopDoors": [
+    { "x": 585, "y": 285, "label": "LANEWAY ESPRESSO BAR" },
+    { "x": 3005, "y": 285, "label": "GREAT OCEAN SERVO" }
+  ],
+  "secretBlocks": [
+    { "x": 310, "y": 170, "reward": "coin-fountain" },
+    { "x": 1280, "y": 165, "reward": "dollarydoo-stash" },
+    { "x": 3170, "y": 160, "reward": "pavlova" }
+  ],
+  "decor": [
+    { "x": 108, "y": 284, "kind": "streetlamp" },
+    { "x": 455, "y": 284, "kind": "streetlamp" },
+    { "x": 1090, "y": 284, "kind": "streetlamp" },
+    { "x": 2380, "y": 284, "kind": "streetlamp" },
+    { "x": 3600, "y": 284, "kind": "streetlamp" }
   ],
   "enemies": [
     { "x": 510, "y": 288, "type": "coffee-cart", "patrolWidth": 130, "speed": 95 },

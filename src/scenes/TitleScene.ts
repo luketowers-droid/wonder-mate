@@ -1,19 +1,14 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/SoundEngine';
+import { ARCADE_FONT, createArcadeButton, createArcadePanel } from '../entities/ArcadeUi';
 import { isDomModalOrControlFocused } from '../input/InputManager';
 import { HERO_PROFILES } from '../state/GameRules';
 import { saveManager } from '../state/SaveManager';
 import type { HeroId } from '../types/game';
 
-const FONT = '"Courier New", Courier, monospace';
-
 export class TitleScene extends Phaser.Scene {
   private selectedHero: HeroId = 'jacko';
-  private heroCards: Record<HeroId, Phaser.GameObjects.Container> = {} as Record<
-    HeroId,
-    Phaser.GameObjects.Container
-  >;
-  private heroOutline!: Phaser.GameObjects.Rectangle;
+  private heroRing!: Phaser.GameObjects.Rectangle;
   private quipText!: Phaser.GameObjects.Text;
   private highScoreOverlay?: Phaser.GameObjects.Container;
 
@@ -25,7 +20,6 @@ export class TitleScene extends Phaser.Scene {
     const save = saveManager.getData();
     this.selectedHero = save.hero;
 
-    // Unlock audio on first click/key
     this.input.once('pointerdown', () => {
       soundEngine.unlock();
       soundEngine.playMusic('title');
@@ -36,134 +30,210 @@ export class TitleScene extends Phaser.Scene {
     });
     soundEngine.playMusic('title');
 
-    // Outback sunset & iconic Sydney Opera House silhouette backdrop
-    this.add.image(320, 180, 'bg-sky-uluru');
-    this.add.image(320, 232, 'bg-far-sydney').setAlpha(0.92);
-    this.add.tileSprite(320, 336, 640, 48, 'tile-sydney');
+    // Full-bleed 1280x720 HD 16-bit Australian Adventure Sunrise Vista!
+    this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720);
 
-    // Title Banner
-    const bannerBg = this.add.rectangle(320, 52, 540, 74, 0x0f172a, 0.82);
-    bannerBg.setStrokeStyle(3, 0xfacc15);
+    // Subtle dark gradient scrim along lower half for ultra-crisp arcade contrast
+    this.add.rectangle(640, 540, 1280, 360, 0x07111e, 0.36);
+
+    // Iconic Bevelled Sega Arcade Marquee Crest (Upper Sky)
+    createArcadePanel(this, 640, 108, 760, 134, {
+      fill: 0x0b132b,
+      alpha: 0.86,
+      border: 0xfacc15,
+      accent: 0xb45309,
+    });
 
     this.add
-      .text(320, 36, 'WONDER MATE', {
-        fontFamily: FONT,
-        fontSize: '34px',
-        fontStyle: 'bold',
+      .text(640, 82, 'WONDER MATE', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '46px',
         color: '#facc15',
-        stroke: '#14121d',
+        stroke: '#1e111a',
+        strokeThickness: 10,
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .text(640, 140, 'GREAT AUSSIE ADVENTURE  ★  MONSTER LAND HD', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '13px',
+        color: '#4ade80',
+        stroke: '#0f172a',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5);
+
+    // Story Hook Banner
+    this.add
+      .text(640, 206, 'The Mythical Bunyip pinched Digger the Kelpie & the Golden Meat Pie!', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '12px',
+        color: '#fef9c3',
+        stroke: '#0f172a',
         strokeThickness: 6,
       })
       .setOrigin(0.5);
 
-    this.add
-      .text(320, 68, 'GREAT AUSSIE ADVENTURE  •  6 REGIONS + CUSTOM LEVELS', {
-        fontFamily: FONT,
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: '#4ade80',
-      })
-      .setOrigin(0.5);
-
-    // Story hook with Digger & Golden Meat Pie
-    this.add
-      .text(320, 102, 'The Mythical Bunyip pinched Digger the Kelpie & the Golden Meat Pie!', {
-        fontFamily: FONT,
-        fontSize: '11px',
-        color: '#fef9c3',
-        stroke: '#14121d',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5);
-
-    // Animated Digger + Golden Pie preview on the sides
-    const digger = this.add.sprite(74, 152, 'digger-kelpie-0').setScale(1.4);
+    // Story Showcase Sprites flanking Hero Select
+    const digger = this.add.sprite(108, 344, 'digger-kelpie-0').setScale(1.5);
     digger.play('anim-digger');
     this.add
-      .text(74, 180, 'DIGGER', {
-        fontFamily: FONT,
-        fontSize: '10px',
-        fontStyle: 'bold',
+      .text(108, 414, 'DIGGER!', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '9px',
         color: '#fde047',
-        stroke: '#14121d',
-        strokeThickness: 3,
+        stroke: '#0f172a',
+        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
-    const pie = this.add.sprite(566, 152, 'golden-meat-pie').setScale(1.5);
+    const pie = this.add.sprite(1172, 342, 'golden-meat-pie').setScale(1.55);
     this.tweens.add({
       targets: pie,
-      y: 144,
-      duration: 900,
+      y: 326,
+      duration: 950,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
     this.add
-      .text(566, 180, 'GOLDEN PIE', {
-        fontFamily: FONT,
-        fontSize: '10px',
-        fontStyle: 'bold',
+      .text(1172, 414, 'GOLDEN PIE', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '9px',
         color: '#fde047',
-        stroke: '#14121d',
-        strokeThickness: 3,
+        stroke: '#0f172a',
+        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
-    // Hero Picker Cards
-    this.heroOutline = this.add
-      .rectangle(225, 166, 164, 88, 0xfacc15, 0.16)
-      .setStrokeStyle(3, 0xfacc15);
+    // Animated Regional Cameo Buddy Preview Ribbon (Bazza & Crikey Steve!)
+    const bazza = this.add.image(232, 344, 'buddy-bazza').setScale(0.92);
+    this.tweens.add({
+      targets: bazza,
+      y: 332,
+      duration: 850,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.add
+      .text(232, 414, 'BAZZA!', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '9px',
+        color: '#38bdf8',
+        stroke: '#0f172a',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5);
 
-    this.createHeroCard('jacko', 225, 166);
-    this.createHeroCard('matilda', 415, 166);
+    const steve = this.add.image(1048, 344, 'buddy-crikey-steve').setScale(0.92).setFlipX(true);
+    this.tweens.add({
+      targets: steve,
+      y: 332,
+      duration: 920,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    this.add
+      .text(1048, 414, 'CRIKEY STEVE!', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '9px',
+        color: '#a3e635',
+        stroke: '#0f172a',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5);
 
+    // Hero Selection Glowing Frame
+    this.heroRing = this.add
+      .rectangle(465, 342, 316, 174, 0xfacc15, 0.2)
+      .setStrokeStyle(5, 0xfacc15);
+    this.tweens.add({
+      targets: this.heroRing,
+      alpha: 0.45,
+      duration: 550,
+      yoyo: true,
+      repeat: -1,
+    });
+
+    this.createHeroCard('jacko', 465, 342);
+    this.createHeroCard('matilda', 815, 342);
+
+    // Hero Quote Strip
     this.quipText = this.add
-      .text(320, 224, `"${HERO_PROFILES[this.selectedHero].startQuip}"`, {
-        fontFamily: FONT,
-        fontSize: '11px',
-        fontStyle: 'bold',
+      .text(640, 462, '', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '12px',
         color: '#ffffff',
-        backgroundColor: '#0f172acc',
-        padding: { x: 10, y: 4 },
+        backgroundColor: '#0b132bd9',
+        padding: { x: 18, y: 10 },
       })
       .setOrigin(0.5);
 
     this.updateHeroSelection(this.selectedHero, false);
 
-    // Main CTA Buttons
+    // Primary Start CTA + Secondary Arcade Menu Row
     const hasProgress = save.completedLevelIds.length > 0;
-    this.createButton(
-      320,
-      268,
-      230,
-      36,
-      hasProgress ? 'CONTINUE ROAD TRIP' : 'START AUSSIE ROAD TRIP',
-      0x15803d,
-      0xfacc15,
+    createArcadeButton(
+      this,
+      640,
+      542,
+      440,
+      62,
+      hasProgress ? 'CONTINUE AUSSIE ROAD TRIP' : 'START AUSSIE ROAD TRIP',
       () => {
         soundEngine.unlock();
         soundEngine.playSfx('kookaburra');
         this.scene.start('RoadTripMapScene');
       },
+      { fill: 0x15803d, hoverFill: 0x16a34a, border: 0xfacc15, fontSize: '15px' },
     );
 
-    this.createButton(175, 316, 140, 28, 'HIGH SCORES', 0x1e293b, 0x38bdf8, () => {
-      soundEngine.unlock();
-      this.toggleHighScores();
-    });
+    createArcadeButton(
+      this,
+      368,
+      636,
+      244,
+      48,
+      'HIGH SCORES',
+      () => {
+        soundEngine.unlock();
+        this.toggleHighScores();
+      },
+      { fill: 0x1e293b, hoverFill: 0x334155, border: 0x38bdf8, fontSize: '12px' },
+    );
 
-    this.createButton(320, 316, 130, 28, '+ CUSTOM LVL', 0x1e293b, 0xa855f7, () => {
-      soundEngine.unlock();
-      window.dispatchEvent(new CustomEvent('wonder-mate:open-custom-loader'));
-    });
+    createArcadeButton(
+      this,
+      640,
+      636,
+      244,
+      48,
+      '+ CUSTOM LEVEL',
+      () => {
+        soundEngine.unlock();
+        window.dispatchEvent(new CustomEvent('wonder-mate:open-custom-loader'));
+      },
+      { fill: 0x4c1d95, hoverFill: 0x6d28d9, border: 0xc084fc, fontSize: '12px' },
+    );
 
-    this.createButton(465, 316, 140, 28, 'HOW TO PLAY', 0x1e293b, 0xfacc15, () => {
-      soundEngine.unlock();
-      window.dispatchEvent(new CustomEvent('wonder-mate:open-controls'));
-    });
+    createArcadeButton(
+      this,
+      912,
+      636,
+      244,
+      48,
+      'HOW TO PLAY',
+      () => {
+        soundEngine.unlock();
+        window.dispatchEvent(new CustomEvent('wonder-mate:open-controls'));
+      },
+      { fill: 0x1e293b, hoverFill: 0x334155, border: 0xfacc15, fontSize: '12px' },
+    );
 
-    // Keyboard shortcuts (ignored while a modal dialog or toolbar button holds focus)
+    // Keyboard shortcuts (guarded while DOM modals/toolbar controls hold focus)
     this.input.keyboard?.on('keydown-LEFT', () => {
       if (isDomModalOrControlFocused()) return;
       this.updateHeroSelection('jacko', true);
@@ -191,97 +261,79 @@ export class TitleScene extends Phaser.Scene {
       this.scene.start('RoadTripMapScene');
     });
     this.input.keyboard?.on('keydown-SPACE', () => {
-      if (isDomModalOrControlFocused()) return;
-      if (this.highScoreOverlay) return;
+      if (isDomModalOrControlFocused() || this.highScoreOverlay) return;
       soundEngine.unlock();
       soundEngine.playSfx('kookaburra');
       this.scene.start('RoadTripMapScene');
+    });
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.highScoreOverlay) this.toggleHighScores();
     });
   }
 
   private createHeroCard(heroId: HeroId, x: number, y: number): void {
     const profile = HERO_PROFILES[heroId];
-    const container = this.add.container(x, y);
+    const panel = createArcadePanel(this, x, y, 300, 158, {
+      fill: 0x0b132b,
+      alpha: 0.9,
+      border: 0x475569,
+      accent: 0x1e293b,
+    });
+    void panel;
 
-    const bg = this.add
-      .rectangle(0, 0, 156, 80, 0x0f172a, 0.85)
-      .setStrokeStyle(2, 0x475569)
+    const hitArea = this.add
+      .rectangle(x, y, 300, 158, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
 
-    const sprite = this.add.sprite(-46, 0, `hero-${heroId}-run-0`).setScale(1.6);
-    sprite.play(`anim-hero-${heroId}-run`);
+    if (heroId === 'jacko') {
+      const spr = this.add.sprite(x - 86, y + 4, 'hero-jacko-0').setScale(1.25);
+      spr.play('anim-hero-jacko-run');
+    } else {
+      const spr = this.add.image(x - 86, y + 4, 'hero-matilda').setScale(1.25);
+      this.tweens.add({
+        targets: spr,
+        y: y - 5,
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
-    const name = this.add.text(-16, -24, profile.name.toUpperCase(), {
-      fontFamily: FONT,
-      fontSize: '15px',
-      fontStyle: 'bold',
+    this.add.text(x - 24, y - 48, profile.name.toUpperCase(), {
+      fontFamily: ARCADE_FONT,
+      fontSize: '18px',
       color: profile.accentColor,
+      stroke: '#0f172a',
+      strokeThickness: 5,
     });
 
-    const title = this.add.text(-16, -4, profile.title, {
-      fontFamily: FONT,
+    this.add.text(x - 24, y - 12, profile.title, {
+      fontFamily: ARCADE_FONT,
       fontSize: '10px',
-      color: '#cbd5e1',
-      wordWrap: { width: 92 },
+      color: '#e2e8f0',
+      wordWrap: { width: 162 },
+      lineSpacing: 6,
     });
 
-    const badge = this.add.text(-16, 22, 'CLICK TO PICK', {
-      fontFamily: FONT,
-      fontSize: '9px',
+    this.add.text(x - 24, y + 36, 'CLICK TO SELECT', {
+      fontFamily: ARCADE_FONT,
+      fontSize: '8px',
       color: '#94a3b8',
     });
 
-    bg.on('pointerdown', () => {
+    hitArea.on('pointerdown', () => {
       soundEngine.unlock();
       this.updateHeroSelection(heroId, true);
     });
-
-    container.add([bg, sprite, name, title, badge]);
-    this.heroCards[heroId] = container;
   }
 
   private updateHeroSelection(heroId: HeroId, playSound: boolean): void {
     this.selectedHero = heroId;
     saveManager.setHero(heroId);
-    const targetX = heroId === 'jacko' ? 225 : 415;
-    this.heroOutline.setPosition(targetX, 166);
+    this.heroRing.setPosition(heroId === 'jacko' ? 465 : 815, 342);
     this.quipText.setText(`"${HERO_PROFILES[heroId].startQuip}"`);
-    if (playSound) {
-      soundEngine.playSfx('coin');
-    }
-  }
-
-  private createButton(
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    label: string,
-    fill: number,
-    border: number,
-    onClick: () => void,
-  ): Phaser.GameObjects.Container {
-    const container = this.add.container(x, y);
-    const rect = this.add
-      .rectangle(0, 0, width, height, fill, 0.94)
-      .setStrokeStyle(2, border)
-      .setInteractive({ useHandCursor: true });
-
-    const text = this.add
-      .text(0, 0, label, {
-        fontFamily: FONT,
-        fontSize: height >= 34 ? '14px' : '11px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
-
-    rect.on('pointerover', () => rect.setScale(1.03));
-    rect.on('pointerout', () => rect.setScale(1));
-    rect.on('pointerdown', onClick);
-
-    container.add([rect, text]);
-    return container;
+    if (playSound) soundEngine.playSfx('coin');
   }
 
   private toggleHighScores(): void {
@@ -292,52 +344,51 @@ export class TitleScene extends Phaser.Scene {
     }
 
     const save = saveManager.getData();
-    const overlay = this.add.container(320, 180).setDepth(50);
+    const overlay = this.add.container(640, 360).setDepth(50);
 
-    const dimmer = this.add
-      .rectangle(0, 0, 640, 360, 0x020617, 0.78)
-      .setInteractive();
-    const panel = this.add.rectangle(0, 0, 440, 270, 0x0f172a, 0.97).setStrokeStyle(3, 0xfacc15);
-
+    const dimmer = this.add.rectangle(0, 0, 1280, 720, 0x020617, 0.8).setInteractive();
+    const panel = createArcadePanel(this, 0, 0, 820, 500, {
+      fill: 0x0b132b,
+      alpha: 0.97,
+      border: 0xfacc15,
+      accent: 0x92400e,
+    });
     const heading = this.add
-      .text(0, -110, 'AUSSIE ARCADE HALL OF FAME', {
-        fontFamily: FONT,
-        fontSize: '16px',
-        fontStyle: 'bold',
+      .text(0, -206, 'AUSSIE ARCADE HALL OF FAME', {
+        fontFamily: ARCADE_FONT,
+        fontSize: '20px',
         color: '#facc15',
+        stroke: '#0f172a',
+        strokeThickness: 6,
       })
       .setOrigin(0.5);
 
     const items: Phaser.GameObjects.GameObject[] = [dimmer, panel, heading];
 
     save.highScores.slice(0, 8).forEach((entry, idx) => {
-      const rowY = -78 + idx * 21;
-      const line = `${String(idx + 1).padStart(2, ' ')}. ${entry.initials}  ${String(entry.score).padStart(7, ' ')}  ${entry.hero.toUpperCase().padEnd(7, ' ')}  ${entry.levelName}`;
+      const rowY = -142 + idx * 38;
+      const line = `${String(idx + 1).padStart(2, ' ')}. ${entry.initials}   ${String(entry.score).padStart(7, ' ')}   ${entry.hero.toUpperCase().padEnd(7, ' ')}   ${entry.levelName}`;
       const row = this.add
         .text(0, rowY, line, {
-          fontFamily: FONT,
-          fontSize: '11px',
+          fontFamily: ARCADE_FONT,
+          fontSize: '12px',
           color: idx === 0 ? '#fde047' : idx < 3 ? '#38bdf8' : '#e2e8f0',
         })
         .setOrigin(0.5);
       items.push(row);
     });
 
-    const closeBtn = this.add
-      .rectangle(0, 108, 120, 28, 0x15803d)
-      .setStrokeStyle(2, 0xfacc15)
-      .setInteractive({ useHandCursor: true });
-    const closeLbl = this.add
-      .text(0, 108, 'CLOSE [ESC]', {
-        fontFamily: FONT,
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
-
-    closeBtn.on('pointerdown', () => this.toggleHighScores());
-    items.push(closeBtn, closeLbl);
+    const closeBtn = createArcadeButton(
+      this,
+      0,
+      196,
+      240,
+      46,
+      'CLOSE [ESC]',
+      () => this.toggleHighScores(),
+      { fill: 0x15803d, border: 0xfacc15, fontSize: '12px' },
+    );
+    items.push(closeBtn);
 
     overlay.add(items);
     this.highScoreOverlay = overlay;

@@ -99,31 +99,40 @@ export const BossArchetypeSchema = z.enum([
   'bunyip',
 ]);
 
+export const DecorKindSchema = z.enum([
+  'bondi-flag',
+  'gum-tree',
+  'jacaranda',
+  'streetlamp',
+  'fern',
+  'campfire',
+]);
+
 export const PlatformSchema = z.object({
   x: z.number().min(0),
-  y: z.number().min(32).max(360),
-  width: z.number().min(24).max(2400),
-  height: z.number().min(12).max(160).default(24),
+  y: z.number().min(32).max(720),
+  width: z.number().min(24).max(4800),
+  height: z.number().min(12).max(320).default(24),
   kind: z.enum(['ground', 'ledge', 'moving', 'crumble', 'spring']).default('ground'),
   moveAxis: z.enum(['x', 'y']).optional(),
-  moveRange: z.number().min(16).max(400).optional(),
-  moveSpeed: z.number().min(15).max(220).optional(),
+  moveRange: z.number().min(16).max(600).optional(),
+  moveSpeed: z.number().min(15).max(380).optional(),
   label: z.string().max(40).optional(),
 });
 
 export const HazardSchema = z.object({
   x: z.number().min(0),
-  y: z.number().min(40).max(360),
-  width: z.number().min(16).max(800),
-  height: z.number().min(12).max(120).default(24),
+  y: z.number().min(40).max(720),
+  width: z.number().min(16).max(1600),
+  height: z.number().min(12).max(200).default(24),
   kind: z.enum(['water', 'spikes', 'rolling-spawner']),
   intervalMs: z.number().min(900).max(8000).optional(),
-  speed: z.number().min(50).max(260).optional(),
+  speed: z.number().min(50).max(420).optional(),
 });
 
 export const PickupSchema = z.object({
   x: z.number().min(0),
-  y: z.number().min(24).max(340),
+  y: z.number().min(24).max(680),
   kind: z.enum(['snack', 'dollarydoo']),
   snackType: SnackTypeSchema.optional(),
   value: z.number().int().min(1).max(50).optional(),
@@ -131,27 +140,45 @@ export const PickupSchema = z.object({
 
 export const EggSchema = z.object({
   x: z.number().min(0),
-  y: z.number().min(24).max(330),
+  y: z.number().min(24).max(680),
   reward: EggRewardSchema,
 });
 
 export const CheckpointSchema = z.object({
   x: z.number().min(100),
-  y: z.number().min(40).max(330),
+  y: z.number().min(40).max(680),
   label: z.string().min(2).max(48),
+});
+
+export const ShopDoorSchema = z.object({
+  x: z.number().min(80),
+  y: z.number().min(40).max(680),
+  label: z.string().min(2).max(36),
+});
+
+export const SecretBlockSchema = z.object({
+  x: z.number().min(60),
+  y: z.number().min(40).max(640),
+  reward: z.enum(['coin-fountain', 'pavlova', 'dollarydoo-stash']).default('coin-fountain'),
+});
+
+export const DecorSchema = z.object({
+  x: z.number().min(0),
+  y: z.number().min(24).max(720),
+  kind: DecorKindSchema,
 });
 
 export const EnemySpawnSchema = z.object({
   x: z.number().min(120),
-  y: z.number().min(24).max(335),
+  y: z.number().min(24).max(680),
   type: EnemyTypeSchema,
-  patrolWidth: z.number().min(32).max(420).default(120),
-  speed: z.number().min(25).max(220).default(72),
+  patrolWidth: z.number().min(32).max(720).default(120),
+  speed: z.number().min(25).max(360).default(72),
 });
 
 export const SignpostSchema = z.object({
   x: z.number().min(40),
-  y: z.number().min(40).max(335),
+  y: z.number().min(40).max(680),
   text: z.string().min(2).max(96),
 });
 
@@ -163,9 +190,9 @@ export const BossDefinitionSchema = z.object({
   defeatQuip: z.string().min(2).max(96),
   arenaStartX: z.number().min(600),
   x: z.number().min(700),
-  y: z.number().min(48).max(310),
+  y: z.number().min(48).max(640),
   maxHp: z.number().int().min(4).max(35),
-  speed: z.number().min(55).max(220).default(105),
+  speed: z.number().min(55).max(380).default(105),
 });
 
 export const LevelDefinitionSchema = z
@@ -182,8 +209,8 @@ export const LevelDefinitionSchema = z
     postcardText: z.string().min(4).max(160),
     isFinale: z.boolean().default(false),
     mapPin: z.object({
-      x: z.number().min(40).max(600),
-      y: z.number().min(40).max(320),
+      x: z.number().min(40).max(1240),
+      y: z.number().min(40).max(680),
     }),
     biome: BiomeSchema,
     musicTrack: MusicTrackSchema,
@@ -197,13 +224,13 @@ export const LevelDefinitionSchema = z
       groundBody: HexColorSchema,
       accent: HexColorSchema,
     }),
-    worldWidth: z.number().int().min(1200).max(9600),
-    worldHeight: z.number().int().min(320).max(480).default(360),
-    gravity: z.number().min(500).max(1400).default(880),
+    worldWidth: z.number().int().min(1200).max(18000),
+    worldHeight: z.number().int().min(320).max(800).default(360),
+    gravity: z.number().min(500).max(2400).default(880),
     vitalityDrainRate: z.number().min(1.2).max(8).default(2.6),
     spawn: z.object({
-      x: z.number().min(24).max(300),
-      y: z.number().min(40).max(310),
+      x: z.number().min(24).max(600),
+      y: z.number().min(40).max(660),
     }),
     buddy: z.object({
       id: BuddyIdSchema,
@@ -217,6 +244,9 @@ export const LevelDefinitionSchema = z
     pickups: z.array(PickupSchema).min(3),
     eggs: z.array(EggSchema).default([]),
     checkpoints: z.array(CheckpointSchema).default([]),
+    shopDoors: z.array(ShopDoorSchema).default([]),
+    secretBlocks: z.array(SecretBlockSchema).default([]),
+    decor: z.array(DecorSchema).default([]),
     enemies: z.array(EnemySpawnSchema).default([]),
     signposts: z.array(SignpostSchema).default([]),
     boss: BossDefinitionSchema,

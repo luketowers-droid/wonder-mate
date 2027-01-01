@@ -6,7 +6,7 @@
   "region": "Northern Territory",
   "postcardText": "Next servo 400km! Dodge rolling spinifex boulders, boxing roos, and ambush drop bears with Bushie Trev before taking on Bazza-Claw!",
   "isFinale": false,
-  "mapPin": { "x": 306, "y": 176 },
+  "mapPin": { "x": 492, "y": 294 },
   "biome": "uluru",
   "musicTrack": "outback",
   "weather": "outback-heat",
@@ -89,6 +89,22 @@
   ],
   "checkpoints": [
     { "x": 2145, "y": 286, "label": "OUTBACK ROADHOUSE 400KM" }
+  ],
+  "shopDoors": [
+    { "x": 640, "y": 285, "label": "RED CENTRE SERVO" },
+    { "x": 3340, "y": 285, "label": "ULURU ROADHOUSE" }
+  ],
+  "secretBlocks": [
+    { "x": 340, "y": 170, "reward": "coin-fountain" },
+    { "x": 1050, "y": 162, "reward": "dollarydoo-stash" },
+    { "x": 2360, "y": 168, "reward": "pavlova" }
+  ],
+  "decor": [
+    { "x": 115, "y": 300, "kind": "campfire" },
+    { "x": 500, "y": 280, "kind": "gum-tree" },
+    { "x": 920, "y": 300, "kind": "campfire" },
+    { "x": 2210, "y": 300, "kind": "campfire" },
+    { "x": 4010, "y": 300, "kind": "campfire" }
   ],
   "enemies": [
     { "x": 540, "y": 288, "type": "boxing-roo", "patrolWidth": 150, "speed": 96 },

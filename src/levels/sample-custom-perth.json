@@ -6,7 +6,7 @@
   "region": "Western Australia",
   "postcardText": "Sample Custom Level 7! Carve along Cottesloe Beach, ride the Rottnest Ferry, and challenge the Sunset Pirate Boss!",
   "isFinale": false,
-  "mapPin": { "x": 196, "y": 214 },
+  "mapPin": { "x": 196, "y": 468 },
   "biome": "custom",
   "musicTrack": "coastal",
   "weather": "none",
@@ -63,6 +63,17 @@
   ],
   "checkpoints": [
     { "x": 1155, "y": 286, "label": "ROTTNEST BAKERY" }
+  ],
+  "shopDoors": [
+    { "x": 640, "y": 285, "label": "COTTESLOE SURF SHOP" }
+  ],
+  "secretBlocks": [
+    { "x": 360, "y": 168, "reward": "coin-fountain" },
+    { "x": 1370, "y": 165, "reward": "pavlova" }
+  ],
+  "decor": [
+    { "x": 110, "y": 291, "kind": "bondi-flag" },
+    { "x": 1210, "y": 280, "kind": "gum-tree" }
   ],
   "enemies": [
     { "x": 580, "y": 288, "type": "seagull", "patrolWidth": 140, "speed": 90 },

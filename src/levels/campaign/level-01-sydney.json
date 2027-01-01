@@ -6,7 +6,7 @@
   "region": "New South Wales",
   "postcardText": "G'day from Bondi! Dodge the bin chickens, ride a surfboard across the boardwalk, and face Swoopzilla by the Opera House!",
   "isFinale": false,
-  "mapPin": { "x": 446, "y": 218 },
+  "mapPin": { "x": 802, "y": 494 },
   "biome": "sydney",
   "musicTrack": "coastal",
   "weather": "none",
@@ -83,6 +83,23 @@
   ],
   "checkpoints": [
     { "x": 1810, "y": 286, "label": "CIRCULAR QUAY SERVO" }
+  ],
+  "shopDoors": [
+    { "x": 620, "y": 285, "label": "BONDI SURF SHACK" },
+    { "x": 2445, "y": 285, "label": "HARBOUR MILK BAR" }
+  ],
+  "secretBlocks": [
+    { "x": 360, "y": 180, "reward": "coin-fountain" },
+    { "x": 1245, "y": 140, "reward": "pavlova" },
+    { "x": 2610, "y": 165, "reward": "dollarydoo-stash" }
+  ],
+  "decor": [
+    { "x": 110, "y": 291, "kind": "bondi-flag" },
+    { "x": 470, "y": 291, "kind": "bondi-flag" },
+    { "x": 910, "y": 280, "kind": "gum-tree" },
+    { "x": 1875, "y": 280, "kind": "gum-tree" },
+    { "x": 2490, "y": 291, "kind": "bondi-flag" },
+    { "x": 3020, "y": 291, "kind": "bondi-flag" }
   ],
   "enemies": [
     { "x": 540, "y": 288, "type": "bin-chicken", "patrolWidth": 130, "speed": 65 },

@@ -6,7 +6,7 @@
   "region": "Tropical North Queensland",
   "postcardText": "Crikey! Cross snapping croc billabongs, crack the Golden Egg to team up with Crikey Steve, and wrestle Chomper the Colossal Saltie!",
   "isFinale": false,
-  "mapPin": { "x": 416, "y": 108 },
+  "mapPin": { "x": 692, "y": 176 },
   "biome": "fnq",
   "musicTrack": "tropical",
   "weather": "tropical-rain",
@@ -86,6 +86,22 @@
   ],
   "checkpoints": [
     { "x": 2155, "y": 286, "label": "DAINTREE CROC CROSSING" }
+  ],
+  "shopDoors": [
+    { "x": 570, "y": 285, "label": "REEF DIVE SHACK" },
+    { "x": 3110, "y": 285, "label": "DAINTREE RANGER HUT" }
+  ],
+  "secretBlocks": [
+    { "x": 295, "y": 170, "reward": "coin-fountain" },
+    { "x": 1350, "y": 165, "reward": "pavlova" },
+    { "x": 3280, "y": 162, "reward": "dollarydoo-stash" }
+  ],
+  "decor": [
+    { "x": 105, "y": 296, "kind": "fern" },
+    { "x": 430, "y": 296, "kind": "fern" },
+    { "x": 1165, "y": 296, "kind": "fern" },
+    { "x": 2235, "y": 296, "kind": "fern" },
+    { "x": 3800, "y": 296, "kind": "fern" }
   ],
   "enemies": [
     { "x": 490, "y": 288, "type": "saltie", "patrolWidth": 130, "speed": 80 },

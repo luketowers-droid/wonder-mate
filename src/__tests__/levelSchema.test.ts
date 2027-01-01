@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { toHdLevel } from '../levels/hdTransform';
 import { CAMPAIGN_LEVELS, getNextCampaignLevelId, SAMPLE_CUSTOM_LEVEL } from '../levels/registry';
 import { parseLevelJson } from '../levels/schema';
 
@@ -40,6 +41,17 @@ describe('Campaign & Custom Level Integrity', () => {
 
       // Only the final Tasmania level is marked isFinale
       expect(level.isFinale).toBe(level.id === 'level-06-tasmania');
+
+      // Every Monster Land HD campaign level includes in-level shop doors, secret blocks, and decor
+      expect(level.shopDoors.length).toBeGreaterThanOrEqual(2);
+      expect(level.secretBlocks.length).toBeGreaterThanOrEqual(3);
+      expect(level.decor.length).toBeGreaterThanOrEqual(4);
+
+      // HD transform cleanly projects into native 1280x720 HD space
+      const hd = toHdLevel(level);
+      expect(hd.worldHeight).toBe(720);
+      expect(hd.worldWidth).toBe(level.worldWidth * 2);
+      expect(hd.boss.arenaStartX).toBe(level.boss.arenaStartX * 2);
     }
   });
 

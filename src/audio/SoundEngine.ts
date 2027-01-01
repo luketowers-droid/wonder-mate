@@ -1,16 +1,19 @@
 import type { MusicTrackId } from '../types/game';
 
-interface TrackPattern {
-  tempoMs: number;
+interface FmTrackPattern {
+  stepSec: number;
   lead: number[];
+  harmony: number[];
   bass: number[];
+  drums: string; // 'K'=kick, 'S'=snare, 'H'=hat, '.'=rest
   leadWave: OscillatorType;
   bassWave: OscillatorType;
 }
 
-// Retro 16-bit chiptune note frequencies (0 = rest)
 const N = {
   _: 0,
+  A2: 110.0,
+  B2: 123.47,
   C3: 130.81,
   D3: 146.83,
   E3: 164.81,
@@ -31,77 +34,94 @@ const N = {
   B4: 493.88,
   C5: 523.25,
   D5: 587.33,
-  Eb5: 622.25,
   E5: 659.25,
   F5: 698.46,
   G5: 783.99,
   A5: 880.0,
 };
 
-const TRACKS: Record<MusicTrackId, TrackPattern> = {
+const TRACKS: Record<MusicTrackId, FmTrackPattern> = {
   title: {
-    tempoMs: 175,
-    leadWave: 'square',
+    stepSec: 0.165,
+    leadWave: 'sawtooth',
     bassWave: 'triangle',
-    lead: [N.G4, N.C5, N.E5, N.G5, N.E5, N.D5, N.C5, N._, N.A4, N.C5, N.F5, N.E5, N.D5, N.C5, N.D5, N._],
-    bass: [N.C3, N._, N.G3, N._, N.C3, N._, N.G3, N._, N.F3, N._, N.C3, N._, N.G3, N._, N.D3, N._],
+    lead: [N.G4, N.C5, N.E5, N.G5, N.E5, N.D5, N.C5, N.E5, N.A4, N.C5, N.F5, N.E5, N.D5, N.C5, N.D5, N._],
+    harmony: [N.E4, N.G4, N.C5, N.E5, N.C5, N.B4, N.G4, N._, N.F4, N.A4, N.C5, N.C5, N.B4, N.A4, N.B4, N._],
+    bass: [N.C3, N._, N.G3, N.C3, N.E3, N._, N.G3, N._, N.F3, N._, N.C3, N.F3, N.G3, N._, N.D3, N.G3],
+    drums: 'K.H.S.H.K.H.S.HH',
   },
   coastal: {
-    tempoMs: 155,
-    leadWave: 'square',
+    // Upbeat Wonder Boy in Monster Land Town/Beach bounce!
+    stepSec: 0.145,
+    leadWave: 'sawtooth',
     bassWave: 'triangle',
-    lead: [N.E5, N.G5, N.E5, N.D5, N.C5, N.E5, N.G4, N._, N.A4, N.C5, N.D5, N.E5, N.G5, N.E5, N.D5, N._],
-    bass: [N.C3, N.G3, N.C3, N.G3, N.A3, N.E3, N.A3, N.E3, N.F3, N.C3, N.F3, N.C3, N.G3, N.D3, N.G3, N._],
+    lead: [N.E5, N.G5, N.E5, N.D5, N.C5, N.E5, N.G4, N.C5, N.A4, N.C5, N.D5, N.E5, N.G5, N.E5, N.D5, N._],
+    harmony: [N.C5, N.E5, N.C5, N.B4, N.A4, N.C5, N.E4, N._, N.F4, N.A4, N.B4, N.C5, N.E5, N.C5, N.B4, N._],
+    bass: [N.C3, N.G3, N.C3, N.G3, N.A2, N.E3, N.A2, N.E3, N.F3, N.C3, N.F3, N.C3, N.G3, N.D3, N.G3, N.D3],
+    drums: 'K.H.S.H.K.K.S.HH',
   },
   suburbs: {
-    tempoMs: 165,
-    leadWave: 'triangle',
+    stepSec: 0.155,
+    leadWave: 'square',
     bassWave: 'triangle',
     lead: [N.C5, N.D5, N.E5, N.G5, N.A5, N.G5, N.E5, N.D5, N.C5, N.A4, N.G4, N.A4, N.C5, N.E5, N.D5, N._],
-    bass: [N.C3, N._, N.G3, N.C3, N.F3, N._, N.C3, N.F3, N.A3, N._, N.E3, N.A3, N.G3, N._, N.D3, N._],
+    harmony: [N.G4, N.B4, N.C5, N.E5, N.F5, N.E5, N.C5, N.B4, N.A4, N.F4, N.E4, N.F4, N.G4, N.C5, N.B4, N._],
+    bass: [N.C3, N._, N.G3, N.C3, N.F3, N._, N.C3, N.F3, N.A2, N._, N.E3, N.A2, N.G3, N._, N.D3, N.G3],
+    drums: 'K.H.S.H.K.H.S.H.',
   },
   urban: {
-    tempoMs: 150,
-    leadWave: 'square',
+    stepSec: 0.14,
+    leadWave: 'sawtooth',
     bassWave: 'sawtooth',
-    lead: [N.A4, N.C5, N.E5, N._, N.D5, N.C5, N.A4, N.G4, N.A4, N.C5, N.D5, N.E5, N.G5, N.E5, N.D5, N._],
-    bass: [N.A3, N._, N.E3, N.A3, N.G3, N._, N.D3, N.G3, N.F3, N._, N.C3, N.F3, N.E3, N._, N.B3, N._],
+    lead: [N.A4, N.C5, N.E5, N.G5, N.E5, N.D5, N.C5, N.A4, N.G4, N.A4, N.C5, N.D5, N.E5, N.G5, N.E5, N._],
+    harmony: [N.E4, N.A4, N.C5, N.E5, N.C5, N.B4, N.A4, N.E4, N.D4, N.E4, N.G4, N.A4, N.C5, N.E5, N.B4, N._],
+    bass: [N.A2, N.A2, N.E3, N.A2, N.G3, N._, N.D3, N.G3, N.F3, N.F3, N.C3, N.F3, N.E3, N._, N.B2, N.E3],
+    drums: 'K.HSS.H.K.K.S.HH',
   },
   tropical: {
-    tempoMs: 155,
-    leadWave: 'square',
+    stepSec: 0.145,
+    leadWave: 'sawtooth',
     bassWave: 'triangle',
-    lead: [N.G4, N.B4, N.D5, N.G5, N.Fs4, N.A4, N.D5, N._, N.E4, N.G4, N.B4, N.E5, N.D5, N.B4, N.A4, N._],
-    bass: [N.G3, N.D3, N.G3, N._, N.D3, N.A3, N.D3, N._, N.E3, N.B3, N.E3, N._, N.D3, N.A3, N.G3, N._],
+    lead: [N.G4, N.B4, N.D5, N.G5, N.Fs4, N.A4, N.D5, N.Fs4, N.E4, N.G4, N.B4, N.E5, N.D5, N.B4, N.A4, N._],
+    harmony: [N.D4, N.G4, N.B4, N.D5, N.D4, N.Fs4, N.A4, N._, N.B3, N.E4, N.G4, N.B4, N.B4, N.G4, N.Fs4, N._],
+    bass: [N.G3, N.D3, N.G3, N.B3, N.D3, N.A3, N.D3, N.A3, N.E3, N.B2, N.E3, N.B2, N.D3, N.A3, N.G3, N.D3],
+    drums: 'K.H.S.HK.KH.S.HH',
   },
   outback: {
-    // Didgeridoo-inspired droning low bass pulse!
-    tempoMs: 160,
-    leadWave: 'square',
+    stepSec: 0.15,
+    leadWave: 'sawtooth',
     bassWave: 'sawtooth',
-    lead: [N.D4, N.F4, N.A4, N.G4, N.F4, N.D4, N.C4, N._, N.D4, N.F4, N.A4, N.C5, N.Bb4, N.A4, N.G4, N._],
-    bass: [N.D3, N.D3, N.D3, N._, N.D3, N.D3, N.C3, N._, N.D3, N.D3, N.D3, N._, N.Bb3, N._, N.A3, N._],
+    lead: [N.D4, N.F4, N.A4, N.G4, N.F4, N.D4, N.C4, N.F4, N.D4, N.F4, N.A4, N.C5, N.Bb4, N.A4, N.G4, N._],
+    harmony: [N.A3, N.D4, N.F4, N.E4, N.D4, N.A3, N.G3, N._, N.A3, N.D4, N.F4, N.A4, N.G4, N.F4, N.E4, N._],
+    bass: [N.D3, N.D3, N.D3, N.A2, N.D3, N.D3, N.C3, N.G3, N.D3, N.D3, N.D3, N.A2, N.Bb3, N.F3, N.A2, N.D3],
+    drums: 'KKH.S.H.KKH.S.HH',
   },
   alpine: {
-    tempoMs: 145,
-    leadWave: 'square',
+    stepSec: 0.138,
+    leadWave: 'sawtooth',
     bassWave: 'sawtooth',
     lead: [N.E4, N.G4, N.B4, N.E5, N.D5, N.B4, N.A4, N.G4, N.F4, N.A4, N.C5, N.E5, N.D5, N.C5, N.B4, N._],
-    bass: [N.E3, N.E3, N.B3, N._, N.D3, N.D3, N.A3, N._, N.C3, N.C3, N.G3, N._, N.B3, N._, N.E3, N._],
+    harmony: [N.B3, N.E4, N.G4, N.B4, N.B4, N.G4, N.Fs4, N.E4, N.C4, N.F4, N.A4, N.C5, N.B4, N.A4, N.G4, N._],
+    bass: [N.E3, N.E3, N.B2, N.E3, N.D3, N.D3, N.A2, N.D3, N.C3, N.C3, N.G3, N.C3, N.B2, N.B2, N.E3, N.B2],
+    drums: 'K.H.S.HK.KH.S.SS',
   },
   boss: {
-    tempoMs: 125,
+    stepSec: 0.118,
     leadWave: 'sawtooth',
     bassWave: 'square',
     lead: [N.E4, N.E4, N.G4, N.A4, N.Bb4, N.A4, N.G4, N.E4, N.D4, N.D4, N.F4, N.G4, N.A4, N.G4, N.F4, N.D4],
-    bass: [N.E3, N.E3, N._, N.E3, N.G3, N._, N.A3, N._, N.D3, N.D3, N._, N.D3, N.F3, N._, N.G3, N._],
+    harmony: [N.B3, N.B3, N.E4, N.F4, N.G4, N.F4, N.E4, N.B3, N.A3, N.A3, N.D4, N.E4, N.F4, N.E4, N.D4, N.A3],
+    bass: [N.E3, N.E3, N.B2, N.E3, N.G3, N.E3, N.A3, N.G3, N.D3, N.D3, N.A2, N.D3, N.F3, N.D3, N.G3, N.F3],
+    drums: 'KKS.KKS.KKS.KKSS',
   },
   victory: {
-    tempoMs: 150,
-    leadWave: 'square',
+    stepSec: 0.145,
+    leadWave: 'sawtooth',
     bassWave: 'triangle',
-    lead: [N.C5, N.E5, N.G5, N.C5, N.D5, N.F5, N.A5, N._, N.G5, N.E5, N.D5, N.C5, N.E5, N.G5, N.C5, N._],
-    bass: [N.C3, N._, N.G3, N._, N.F3, N._, N.C3, N._, N.G3, N._, N.D3, N._, N.C3, N.G3, N.C3, N._],
+    lead: [N.C5, N.E5, N.G5, N.C5, N.D5, N.F5, N.A5, N.G5, N.G5, N.E5, N.D5, N.C5, N.E5, N.G5, N.C5, N._],
+    harmony: [N.G4, N.C5, N.E5, N.G4, N.A4, N.C5, N.F5, N.E5, N.E5, N.C5, N.B4, N.G4, N.C5, N.E5, N.G4, N._],
+    bass: [N.C3, N.G3, N.C3, N.G3, N.F3, N.C3, N.F3, N.C3, N.G3, N.D3, N.G3, N.D3, N.C3, N.G3, N.C3, N._],
+    drums: 'K.H.S.H.K.H.S.SS',
   },
 };
 
@@ -112,6 +132,7 @@ export type SfxName =
   | 'egg-crack'
   | 'snack'
   | 'coin'
+  | 'coin-bounce'
   | 'surfboard'
   | 'buddy'
   | 'keepy-uppy'
@@ -122,17 +143,21 @@ export type SfxName =
   | 'boss-defeat'
   | 'checkpoint'
   | 'shop-buy'
+  | 'door-enter'
+  | 'secret-block'
   | 'low-vitality'
   | 'spring';
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
   private musicVolume = 0.45;
   private sfxVolume = 0.72;
   private currentTrack: MusicTrackId | null = null;
   private stepIndex = 0;
-  private timerId: number | null = null;
+  private nextStepTime = 0;
+  private schedulerId: number | null = null;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -145,14 +170,26 @@ export class SoundEngine {
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {
-        // Autoplay unlock awaits user gesture
+        // Unlocked on next user gesture
       });
+    }
+    if (!this.noiseBuffer && this.ctx) {
+      const len = Math.floor(this.ctx.sampleRate * 0.15);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = Math.random() * 2 - 1;
+      }
+      this.noiseBuffer = buf;
     }
     return this.ctx;
   }
 
   unlock(): void {
-    this.ensureContext();
+    const ctx = this.ensureContext();
+    if (ctx && this.currentTrack && !this.muted && this.schedulerId === null) {
+      this.startScheduler();
+    }
   }
 
   setSettings(muted: boolean, musicVolume = this.musicVolume, sfxVolume = this.sfxVolume): void {
@@ -160,9 +197,9 @@ export class SoundEngine {
     this.musicVolume = Math.max(0, Math.min(1, musicVolume));
     this.sfxVolume = Math.max(0, Math.min(1, sfxVolume));
     if (muted) {
-      this.stopMusicLoopOnly();
-    } else if (this.currentTrack && this.timerId === null) {
-      this.startMusicLoop(this.currentTrack);
+      this.stopSchedulerOnly();
+    } else if (this.currentTrack && this.schedulerId === null) {
+      this.startScheduler();
     }
   }
 
@@ -171,158 +208,266 @@ export class SoundEngine {
   }
 
   playMusic(track: MusicTrackId): void {
-    if (this.currentTrack === track && this.timerId !== null) return;
+    if (this.currentTrack === track && this.schedulerId !== null) return;
     this.currentTrack = track;
     this.stepIndex = 0;
-    this.stopMusicLoopOnly();
+    this.stopSchedulerOnly();
     if (!this.muted) {
-      this.startMusicLoop(track);
+      this.startScheduler();
     }
   }
 
   stopMusic(): void {
     this.currentTrack = null;
-    this.stopMusicLoopOnly();
+    this.stopSchedulerOnly();
   }
 
-  private stopMusicLoopOnly(): void {
-    if (this.timerId !== null && typeof window !== 'undefined') {
-      window.clearInterval(this.timerId);
-      this.timerId = null;
+  private stopSchedulerOnly(): void {
+    if (this.schedulerId !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.schedulerId);
+      this.schedulerId = null;
     }
   }
 
-  private startMusicLoop(track: MusicTrackId): void {
+  private startScheduler(): void {
     if (typeof window === 'undefined') return;
-    const pattern = TRACKS[track];
-    this.timerId = window.setInterval(() => {
-      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-      const idx = this.stepIndex % pattern.lead.length;
-      const leadFreq = pattern.lead[idx];
-      const bassFreq = pattern.bass[idx];
-      const dur = (pattern.tempoMs / 1000) * 0.82;
-
-      if (leadFreq > 0) {
-        this.playTone(leadFreq, dur, pattern.leadWave, this.musicVolume * 0.14);
+    const ctx = this.ensureContext();
+    if (ctx) {
+      this.nextStepTime = ctx.currentTime + 0.04;
+    }
+    this.schedulerId = window.setInterval(() => {
+      if (this.muted || !this.currentTrack || !this.ctx || this.ctx.state !== 'running') return;
+      const pattern = TRACKS[this.currentTrack];
+      const lookahead = 0.14;
+      if (this.nextStepTime < this.ctx.currentTime - 0.25) {
+        this.nextStepTime = this.ctx.currentTime + 0.03;
       }
-      if (bassFreq > 0) {
-        this.playTone(bassFreq, dur * 1.05, pattern.bassWave, this.musicVolume * 0.16);
+      while (this.nextStepTime < this.ctx.currentTime + lookahead) {
+        this.scheduleStep(pattern, this.stepIndex, this.nextStepTime);
+        this.nextStepTime += pattern.stepSec;
+        this.stepIndex = (this.stepIndex + 1) % pattern.lead.length;
       }
-      this.stepIndex++;
-    }, pattern.tempoMs);
+    }, 35);
   }
 
-  private playTone(
+  private scheduleStep(pattern: FmTrackPattern, idx: number, when: number): void {
+    const dur = pattern.stepSec * 0.86;
+    const leadFreq = pattern.lead[idx];
+    const harmFreq = pattern.harmony[idx];
+    const bassFreq = pattern.bass[idx];
+    const drumChar = pattern.drums[idx % pattern.drums.length];
+
+    // Sega FM-style detuned brassy lead (2 detuned oscillators + warm lowpass)
+    if (leadFreq > 0) {
+      this.playFmVoice(leadFreq, dur, pattern.leadWave, this.musicVolume * 0.11, when, 1850);
+    }
+    if (harmFreq > 0) {
+      this.playToneAt(harmFreq, dur * 0.75, 'triangle', this.musicVolume * 0.075, when);
+    }
+    if (bassFreq > 0) {
+      this.playToneAt(bassFreq, dur * 1.04, pattern.bassWave, this.musicVolume * 0.15, when);
+    }
+    if (drumChar === 'K') {
+      this.playKick(when, this.musicVolume * 0.18);
+    } else if (drumChar === 'S') {
+      this.playNoiseDrum(when, 0.09, 1400, this.musicVolume * 0.11);
+    } else if (drumChar === 'H') {
+      this.playNoiseDrum(when, 0.035, 5800, this.musicVolume * 0.055);
+    }
+  }
+
+  private playFmVoice(
     freq: number,
     durationSec: number,
     wave: OscillatorType,
     gainLevel: number,
-    slideToFreq?: number,
-    delaySec = 0,
+    when: number,
+    cutoffHz: number,
   ): void {
-    const ctx = this.ensureContext();
+    const ctx = this.ctx;
     if (!ctx || this.muted || ctx.state !== 'running') return;
 
-    const now = ctx.currentTime + delaySec;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc1.type = wave;
+    osc2.type = 'square';
+    osc1.frequency.setValueAtTime(freq, when);
+    osc2.frequency.setValueAtTime(freq * 1.004, when); // Warm Sega arcade detune
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoffHz, when);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(420, cutoffHz * 0.45), when + durationSec);
+
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, gainLevel), when + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(when);
+    osc2.start(when);
+    osc1.stop(when + durationSec + 0.02);
+    osc2.stop(when + durationSec + 0.02);
+  }
+
+  private playKick(when: number, level: number): void {
+    const ctx = this.ctx;
+    if (!ctx || this.muted) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, when);
+    osc.frequency.exponentialRampToValueAtTime(42, when + 0.085);
+    gain.gain.setValueAtTime(Math.max(0.001, level), when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.09);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(when);
+    osc.stop(when + 0.1);
+  }
+
+  private playNoiseDrum(when: number, durationSec: number, highpassHz: number, level: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.noiseBuffer || this.muted) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(highpassHz, when);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(Math.max(0.001, level), when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(when);
+    src.stop(when + durationSec + 0.01);
+  }
+
+  private playToneAt(
+    freq: number,
+    durationSec: number,
+    wave: OscillatorType,
+    gainLevel: number,
+    when: number,
+    slideToFreq?: number,
+  ): void {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || ctx.state !== 'running') return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = wave;
-    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.setValueAtTime(freq, when);
     if (slideToFreq !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideToFreq), now + durationSec);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideToFreq), when + durationSec);
     }
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(Math.max(0.001, gainLevel), now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.linearRampToValueAtTime(Math.max(0.001, gainLevel), when + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + durationSec);
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + durationSec + 0.02);
+    osc.start(when);
+    osc.stop(when + durationSec + 0.02);
   }
 
   playSfx(sfx: SfxName): void {
     if (this.muted) return;
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
     const v = this.sfxVolume * 0.24;
 
     switch (sfx) {
       case 'jump':
-        this.playTone(260, 0.13, 'square', v, 560);
+        this.playToneAt(270, 0.13, 'square', v, now, 590);
         break;
       case 'double-jump':
-        this.playTone(360, 0.12, 'square', v, 760);
-        this.playTone(540, 0.1, 'triangle', v * 0.9, 880, 0.05);
+        this.playToneAt(370, 0.11, 'square', v, now, 780);
+        this.playToneAt(560, 0.11, 'triangle', v * 0.9, now + 0.05, 920);
         break;
       case 'spring':
-        this.playTone(220, 0.22, 'triangle', v * 1.1, 880);
+        this.playToneAt(210, 0.22, 'triangle', v * 1.15, now, 910);
         break;
       case 'boomerang':
-        this.playTone(520, 0.09, 'triangle', v * 0.85, 290);
-        this.playTone(310, 0.09, 'triangle', v * 0.7, 560, 0.08);
+        this.playToneAt(540, 0.08, 'triangle', v * 0.9, now, 280);
+        this.playToneAt(300, 0.09, 'triangle', v * 0.75, now + 0.075, 590);
         break;
       case 'egg-crack':
-        this.playTone(420, 0.07, 'square', v, 210);
-        this.playTone(620, 0.1, 'square', v, 840, 0.06);
+        this.playToneAt(440, 0.06, 'square', v, now, 220);
+        this.playToneAt(660, 0.11, 'square', v, now + 0.055, 880);
         break;
       case 'snack':
-        this.playTone(523, 0.07, 'square', v);
-        this.playTone(659, 0.07, 'square', v, undefined, 0.06);
-        this.playTone(784, 0.11, 'square', v, undefined, 0.12);
+        this.playToneAt(523, 0.07, 'square', v, now);
+        this.playToneAt(659, 0.07, 'square', v, now + 0.055);
+        this.playToneAt(784, 0.12, 'square', v, now + 0.11);
         break;
       case 'coin':
-        this.playTone(988, 0.06, 'square', v * 0.85);
-        this.playTone(1318, 0.12, 'square', v * 0.9, undefined, 0.055);
+        this.playToneAt(988, 0.06, 'square', v * 0.85, now);
+        this.playToneAt(1318, 0.13, 'square', v * 0.9, now + 0.05);
+        break;
+      case 'coin-bounce':
+        this.playToneAt(840, 0.05, 'triangle', v * 0.6, now, 1180);
+        break;
+      case 'secret-block':
+        [523, 659, 784, 1046, 1318].forEach((f, i) => {
+          this.playToneAt(f, 0.08, 'square', v * 0.9, now + i * 0.045);
+        });
+        break;
+      case 'door-enter':
+        this.playToneAt(330, 0.08, 'triangle', v, now, 440);
+        this.playToneAt(554, 0.14, 'square', v * 0.85, now + 0.07, 659);
         break;
       case 'surfboard':
-        this.playTone(330, 0.08, 'square', v);
-        this.playTone(440, 0.08, 'square', v, undefined, 0.07);
-        this.playTone(660, 0.18, 'square', v, 880, 0.14);
+        this.playToneAt(330, 0.08, 'square', v, now);
+        this.playToneAt(440, 0.08, 'square', v, now + 0.065);
+        this.playToneAt(660, 0.18, 'square', v, now + 0.13, 880);
         break;
       case 'buddy':
-        this.playTone(440, 0.08, 'square', v);
-        this.playTone(554, 0.08, 'square', v, undefined, 0.08);
-        this.playTone(659, 0.08, 'square', v, undefined, 0.16);
-        this.playTone(880, 0.22, 'square', v, undefined, 0.24);
+        [440, 554, 659, 880].forEach((f, i) => {
+          this.playToneAt(f, i === 3 ? 0.22 : 0.08, 'square', v, now + i * 0.075);
+        });
         break;
       case 'keepy-uppy':
-        this.playTone(420, 0.12, 'sine', v * 1.15, 760);
+        this.playToneAt(420, 0.13, 'sine', v * 1.15, now, 780);
         break;
       case 'tram-bell':
-        this.playTone(1480, 0.16, 'sine', v * 0.95);
-        this.playTone(1480, 0.2, 'sine', v * 0.95, undefined, 0.19);
+        this.playToneAt(1480, 0.15, 'sine', v * 0.95, now);
+        this.playToneAt(1480, 0.19, 'sine', v * 0.95, now + 0.18);
         break;
       case 'kookaburra':
-        // Cheeky descending warble!
         [880, 740, 820, 680, 760, 600, 520].forEach((f, i) => {
-          this.playTone(f, 0.06, 'triangle', v * 0.9, f * 0.92, i * 0.065);
+          this.playToneAt(f, 0.06, 'triangle', v * 0.9, now + i * 0.062, f * 0.92);
         });
         break;
       case 'hurt':
-        this.playTone(260, 0.16, 'sawtooth', v * 1.1, 88);
+        this.playToneAt(260, 0.16, 'sawtooth', v * 1.1, now, 88);
         break;
       case 'boss-hit':
-        this.playTone(180, 0.12, 'sawtooth', v * 1.2, 95);
-        this.playTone(480, 0.06, 'square', v * 0.7, 220, 0.04);
+        this.playToneAt(185, 0.12, 'sawtooth', v * 1.2, now, 95);
+        this.playToneAt(490, 0.06, 'square', v * 0.75, now + 0.04, 210);
         break;
       case 'boss-defeat':
-        [523, 659, 784, 1046, 1318].forEach((f, i) => {
-          this.playTone(f, 0.14, 'square', v, undefined, i * 0.09);
+        [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
+          this.playToneAt(f, 0.15, 'square', v, now + i * 0.085);
         });
         break;
       case 'checkpoint':
-        this.playTone(587, 0.08, 'triangle', v);
-        this.playTone(880, 0.16, 'triangle', v, undefined, 0.08);
+        this.playToneAt(587, 0.08, 'triangle', v, now);
+        this.playToneAt(880, 0.16, 'triangle', v, now + 0.08);
         break;
       case 'shop-buy':
-        this.playTone(660, 0.07, 'square', v);
-        this.playTone(880, 0.07, 'square', v, undefined, 0.07);
-        this.playTone(1175, 0.14, 'square', v, undefined, 0.14);
+        this.playToneAt(660, 0.07, 'square', v, now);
+        this.playToneAt(880, 0.07, 'square', v, now + 0.065);
+        this.playToneAt(1175, 0.15, 'square', v, now + 0.13);
         break;
       case 'low-vitality':
-        this.playTone(620, 0.07, 'square', v * 0.55);
+        this.playToneAt(640, 0.07, 'square', v * 0.55, now);
         break;
     }
   }

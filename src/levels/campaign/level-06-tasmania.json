@@ -6,7 +6,7 @@
   "region": "Tasmania",
   "postcardText": "The final leg! Brave howling alpine winds and Tassie Devils with Wedge the Eagle, defeat the Mythical Bunyip, and rescue Digger & the Golden Meat Pie!",
   "isFinale": true,
-  "mapPin": { "x": 414, "y": 282 },
+  "mapPin": { "x": 734, "y": 650 },
   "biome": "tasmania",
   "musicTrack": "alpine",
   "weather": "alpine-wind",
@@ -92,6 +92,22 @@
   ],
   "checkpoints": [
     { "x": 2395, "y": 286, "label": "CRADLE MTN HUT" }
+  ],
+  "shopDoors": [
+    { "x": 560, "y": 285, "label": "TASSIE MOUNTAIN INN" },
+    { "x": 3590, "y": 285, "label": "CRADLE GEAR SHOP" }
+  ],
+  "secretBlocks": [
+    { "x": 295, "y": 170, "reward": "coin-fountain" },
+    { "x": 1410, "y": 162, "reward": "pavlova" },
+    { "x": 3740, "y": 162, "reward": "dollarydoo-stash" }
+  ],
+  "decor": [
+    { "x": 105, "y": 296, "kind": "fern" },
+    { "x": 430, "y": 284, "kind": "streetlamp" },
+    { "x": 1270, "y": 296, "kind": "fern" },
+    { "x": 2475, "y": 284, "kind": "streetlamp" },
+    { "x": 4205, "y": 284, "kind": "streetlamp" }
   ],
   "enemies": [
     { "x": 480, "y": 288, "type": "tassie-devil", "patrolWidth": 150, "speed": 115 },

@@ -1,7 +1,9 @@
+import '@fontsource/press-start-2p';
 import Phaser from 'phaser';
 import './styles/main.css';
 import { soundEngine } from './audio/SoundEngine';
 import { virtualTouchState, type VirtualTouchState } from './input/InputManager';
+import { HD_VIEW_HEIGHT, HD_VIEW_WIDTH } from './levels/hdTransform';
 import { SAMPLE_CUSTOM_LEVEL } from './levels/registry';
 import { parseLevelJson } from './levels/schema';
 import { BootScene } from './scenes/BootScene';
@@ -13,12 +15,12 @@ import { ServoShopScene } from './scenes/ServoShopScene';
 import { TitleScene } from './scenes/TitleScene';
 import { saveManager } from './state/SaveManager';
 
-// Boot Phaser 3 in crisp 16-bit 640x360 widescreen pixel resolution
+// Boot Phaser 3 in Native 1280x720 HD Widescreen (16-bit Sega Arcade Quality!)
 const phaserConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game-root',
-  width: 640,
-  height: 360,
+  width: HD_VIEW_WIDTH,
+  height: HD_VIEW_HEIGHT,
   backgroundColor: '#07111e',
   pixelArt: true,
   antialias: false,
@@ -30,7 +32,7 @@ const phaserConfig: Phaser.Types.Core.GameConfig = {
   physics: {
     default: 'arcade',
     arcade: {
-      gravity: { x: 0, y: 880 },
+      gravity: { x: 0, y: 1540 },
       debug: false,
     },
   },
@@ -294,7 +296,11 @@ function wireToolbarAndDialogs(): void {
       btn.setPointerCapture(e.pointerId);
       setPressed(true);
     });
-    btn.addEventListener('pointerup', () => setPressed(false));
+    btn.addEventListener('pointerup', () => {
+      setPressed(false);
+      btn.blur();
+      gameRoot?.focus({ preventScroll: true });
+    });
     btn.addEventListener('pointercancel', () => setPressed(false));
     btn.addEventListener('lostpointercapture', () => setPressed(false));
   }

@@ -178,6 +178,7 @@ export interface LevelClearPayload {
 }
 
 export interface HudSnapshot {
+  hero: HeroId;
   levelName: string;
   region: string;
   vitality: number;
@@ -196,6 +197,7 @@ export interface HudSnapshot {
   rottenCurseActive: boolean;
   weatherLabel: string;
   bossActive: boolean;
+  bossArchetype: BossArchetype;
   bossName: string;
   bossHp: number;
   bossMaxHp: number;

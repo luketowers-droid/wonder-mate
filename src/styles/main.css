@@ -179,19 +179,19 @@ li {
   flex: 1;
   display: grid;
   place-items: center;
-  padding: clamp(0.35rem, 1vw, 1rem);
+  padding: clamp(0.25rem, 0.7vw, 0.75rem);
   container: stage / inline-size;
 }
 
 .crt-frame {
   position: relative;
-  inline-size: min(100%, 1120px);
-  max-block-size: calc(100dvh - 5.2rem);
+  inline-size: min(100%, 1520px);
+  max-block-size: calc(100dvh - 4.2rem);
   aspect-ratio: 16 / 9;
   background: #020617;
   border: 3px solid var(--aussie-gold);
   border-radius: 8px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
   overflow: hidden;
 }
 
@@ -259,6 +259,10 @@ li {
 
 body.force-touch .touch-controls {
   display: flex;
+}
+
+body.force-touch .crt-frame {
+  max-block-size: calc(100dvh - 8.6rem);
 }
 
 .touch-dpad,

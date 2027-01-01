@@ -1,13 +1,19 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/SoundEngine';
+import { ARCADE_FONT, createArcadeButton, createArcadePanel } from '../entities/ArcadeUi';
 import { canPurchaseUpgrade, SERVO_CATALOG } from '../state/GameRules';
 import { saveManager } from '../state/SaveManager';
 import type { UpgradeId } from '../types/game';
 
-const FONT = '"Courier New", Courier, monospace';
+interface ServoSceneData {
+  returnLevelId?: string;
+  inLevel?: boolean;
+  shopName?: string;
+  onExitInLevel?: () => void;
+}
 
 export class ServoShopScene extends Phaser.Scene {
-  private returnLevelId?: string;
+  private sceneData: ServoSceneData = {};
   private walletText!: Phaser.GameObjects.Text;
   private banterText!: Phaser.GameObjects.Text;
   private cardsContainer!: Phaser.GameObjects.Container;
@@ -16,63 +22,76 @@ export class ServoShopScene extends Phaser.Scene {
     super('ServoShopScene');
   }
 
-  init(data?: { returnLevelId?: string }): void {
-    this.returnLevelId = data?.returnLevelId;
+  init(data?: ServoSceneData): void {
+    this.sceneData = data ?? {};
   }
 
   create(): void {
-    soundEngine.playMusic('suburbs');
+    if (!this.sceneData.inLevel) {
+      soundEngine.playMusic('suburbs');
+    }
 
-    // Warm Servo / Milk Bar neon interior
-    this.add.rectangle(320, 180, 640, 360, 0x172554);
-    this.add.rectangle(320, 26, 640, 52, 0x0f172a).setStrokeStyle(3, 0xfacc15);
+    // Full-bleed 1280x720 HD 16-bit Cozy Aussie Servo & Milk Bar Interior (Big Dave behind counter on left!)
+    this.add.image(640, 360, 'bg-servo-interior').setDisplaySize(1280, 720);
 
-    this.add.text(18, 8, "BIG DAVE'S SERVO & MILK BAR", {
-      fontFamily: FONT,
-      fontSize: '17px',
-      fontStyle: 'bold',
+    // Top Header Plaque
+    this.add.rectangle(640, 42, 1280, 84, 0x0b132b, 0.92).setStrokeStyle(3, 0xfacc15);
+
+    const shopHeading = (this.sceneData.shopName ?? "BIG DAVE'S SERVO & MILK BAR").toUpperCase();
+    this.add.text(28, 14, shopHeading, {
+      fontFamily: ARCADE_FONT,
+      fontSize: '20px',
       color: '#facc15',
+      stroke: '#020617',
+      strokeThickness: 5,
     });
 
-    this.walletText = this.add.text(18, 30, '', {
-      fontFamily: FONT,
-      fontSize: '11px',
-      fontStyle: 'bold',
+    this.walletText = this.add.text(28, 48, '', {
+      fontFamily: ARCADE_FONT,
+      fontSize: '12px',
       color: '#4ade80',
     });
 
-    // Back button
-    const backBtn = this.add
-      .rectangle(560, 26, 130, 30, 0x15803d)
-      .setStrokeStyle(2, 0xfacc15)
-      .setInteractive({ useHandCursor: true });
-    this.add
-      .text(560, 26, 'BACK TO MAP [ESC]', {
-        fontFamily: FONT,
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
-    backBtn.on('pointerdown', () => this.goBack());
+    createArcadeButton(
+      this,
+      1112,
+      42,
+      276,
+      46,
+      this.sceneData.inLevel ? 'BACK TO LEVEL [ESC]' : 'BACK TO MAP [ESC]',
+      () => this.goBack(),
+      { fill: 0x15803d, hoverFill: 0x16a34a, border: 0xfacc15, fontSize: '11px' },
+    );
 
     this.input.keyboard?.on('keydown-ESC', () => this.goBack());
 
-    // Counter banter banner
-    this.add.rectangle(320, 74, 608, 32, 0x1e293b).setStrokeStyle(2, 0x38bdf8);
-    this.banterText = this.add
-      .text(
-        320,
-        74,
-        '"G\'day legend! Spend your Dollarydoos on proper Aussie gear before the next leg!"',
-        {
-          fontFamily: FONT,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: '#fef08a',
-        },
-      )
-      .setOrigin(0.5);
+    // Big Dave's Speech Bubble positioned cleanly over the bottom-left wooden counter!
+    createArcadePanel(this, 270, 622, 496, 126, {
+      fill: 0x0b132b,
+      alpha: 0.94,
+      border: 0x38bdf8,
+      accent: 0x1e3a8a,
+    });
+
+    this.add.text(44, 574, 'BIG DAVE SAYS:', {
+      fontFamily: ARCADE_FONT,
+      fontSize: '10px',
+      color: '#38bdf8',
+    });
+
+    this.banterText = this.add.text(
+      44,
+      598,
+      '"G\'day legend! Spend your Dollarydoos on proper Aussie gear before heading out!"',
+      {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+        wordWrap: { width: 452 },
+        lineSpacing: 4,
+      },
+    );
 
     this.cardsContainer = this.add.container(0, 0);
     this.renderShopItems();
@@ -81,59 +100,65 @@ export class ServoShopScene extends Phaser.Scene {
   private renderShopItems(): void {
     const save = saveManager.getData();
     this.walletText.setText(
-      `DOLLARYDOOS: $${save.dollarydoos}   |   LIVES: ${save.lives}   |   OWNED GEAR: ${save.upgrades.length}/5`,
+      `DOLLARYDOOS: $${save.dollarydoos}   |   LIVES: x${save.lives}   |   GEAR: ${save.upgrades.length}/5`,
     );
 
     this.cardsContainer.removeAll(true);
 
+    // Arrange 6 gear plaques neatly on the darker right-hand wall (x: 560..1240) so Big Dave shines on the left!
     SERVO_CATALOG.forEach((item, index) => {
-      const col = index % 2;
-      const row = Math.floor(index / 2);
-      const x = 166 + col * 308;
-      const y = 138 + row * 82;
+      const x = 900;
+      const y = 148 + index * 94;
 
       const check = canPurchaseUpgrade(save, item.id);
       const owned = !item.repeatable && save.upgrades.includes(item.id);
 
-      const card = this.add
-        .rectangle(x, y, 294, 72, owned ? 0x14532d : 0x0f172a, 0.94)
-        .setStrokeStyle(2, owned ? 0x4ade80 : check.allowed ? 0xfacc15 : 0x475569);
+      const card = createArcadePanel(this, x, y, 688, 82, {
+        fill: owned ? 0x14532d : 0x0b132b,
+        alpha: 0.94,
+        border: owned ? 0x4ade80 : check.allowed ? 0xfacc15 : 0x475569,
+        accent: owned ? 0x166534 : 0x78350f,
+      });
 
-      const icon = this.add.sprite(x - 118, y, item.iconKey).setScale(1.4);
+      const iconBg = this.add
+        .rectangle(x - 294, y, 58, 58, 0x1e293b)
+        .setStrokeStyle(2, owned ? 0x4ade80 : 0xfacc15);
+      const icon = this.add.sprite(x - 294, y, item.iconKey);
+      const scale = Math.min(46 / icon.width, 46 / icon.height);
+      icon.setScale(scale);
 
-      const title = this.add.text(x - 90, y - 28, item.name, {
-        fontFamily: FONT,
-        fontSize: '11px',
-        fontStyle: 'bold',
+      const title = this.add.text(x - 250, y - 28, item.name.toUpperCase(), {
+        fontFamily: ARCADE_FONT,
+        fontSize: '12px',
         color: owned ? '#86efac' : '#facc15',
       });
 
-      const desc = this.add.text(x - 90, y - 12, item.description, {
-        fontFamily: FONT,
-        fontSize: '9px',
+      const desc = this.add.text(x - 250, y - 4, item.description, {
+        fontFamily: '"Courier New", monospace',
+        fontSize: '13px',
+        fontStyle: 'bold',
         color: '#e2e8f0',
-        wordWrap: { width: 170 },
+        wordWrap: { width: 420 },
       });
 
-      const btnX = x + 106;
-      const btnColor = owned ? 0x166534 : check.allowed ? 0x15803d : 0x334155;
-      const btn = this.add
-        .rectangle(btnX, y + 6, 68, 30, btnColor)
-        .setStrokeStyle(2, owned ? 0x4ade80 : check.allowed ? 0xfacc15 : 0x64748b)
-        .setInteractive({ useHandCursor: check.allowed });
+      const buyBtn = createArcadeButton(
+        this,
+        x + 266,
+        y,
+        122,
+        48,
+        owned ? 'OWNED' : `$${item.cost}`,
+        () => this.tryBuy(item.id, item.aussieQuip),
+        {
+          fill: owned ? 0x166534 : 0x15803d,
+          hoverFill: 0x16a34a,
+          border: owned ? 0x4ade80 : 0xfacc15,
+          fontSize: '12px',
+          disabled: owned || !check.allowed,
+        },
+      );
 
-      const btnLabel = this.add
-        .text(btnX, y + 6, owned ? 'OWNED' : `$${item.cost}`, {
-          fontFamily: FONT,
-          fontSize: '11px',
-          fontStyle: 'bold',
-          color: owned ? '#bbf7d0' : check.allowed ? '#ffffff' : '#94a3b8',
-        })
-        .setOrigin(0.5);
-
-      btn.on('pointerdown', () => this.tryBuy(item.id, item.aussieQuip));
-
-      this.cardsContainer.add([card, icon, title, desc, btn, btnLabel]);
+      this.cardsContainer.add([card, iconBg, icon, title, desc, buyBtn]);
     });
   }
 
@@ -150,7 +175,12 @@ export class ServoShopScene extends Phaser.Scene {
   }
 
   private goBack(): void {
-    soundEngine.playSfx('coin');
-    this.scene.start('RoadTripMapScene', { selectLevelId: this.returnLevelId });
+    soundEngine.playSfx('door-enter');
+    if (this.sceneData.inLevel) {
+      this.sceneData.onExitInLevel?.();
+      this.scene.stop();
+      return;
+    }
+    this.scene.start('RoadTripMapScene', { selectLevelId: this.sceneData.returnLevelId });
   }
 }

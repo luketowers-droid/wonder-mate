@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/SoundEngine';
+import { ARCADE_FONT } from '../entities/ArcadeUi';
+import { BossController } from '../entities/BossController';
+import { EnemyManager } from '../entities/EnemyManager';
 import { InputManager } from '../input/InputManager';
+import { HD_VIEW_HEIGHT, HD_VIEW_WIDTH, toHdLevel } from '../levels/hdTransform';
 import type { LevelDefinition } from '../levels/schema';
 import {
   applySnackVitality,
@@ -14,7 +18,6 @@ import { saveManager } from '../state/SaveManager';
 import type {
   BuddyId,
   EggRewardType,
-  EnemyType,
   HeroId,
   HudSnapshot,
   LevelClearPayload,
@@ -52,22 +55,19 @@ interface EggEntity {
   opened: boolean;
 }
 
-interface EnemyEntity {
-  sprite: Phaser.Physics.Arcade.Sprite;
-  type: EnemyType;
-  homeX: number;
-  homeY: number;
-  patrolWidth: number;
-  speed: number;
-  dir: number;
-  flying: boolean;
-  hopTimer: number;
-  hp: number;
+interface ShopDoorEntity {
+  x: number;
+  y: number;
+  label: string;
+  prompt: Phaser.GameObjects.Text;
 }
 
-interface BossProjectile {
-  sprite: Phaser.Physics.Arcade.Sprite;
-  ageMs: number;
+interface SecretBlockEntity {
+  x: number;
+  y: number;
+  reward: 'coin-fountain' | 'pavlova' | 'dollarydoo-stash';
+  sprite: Phaser.GameObjects.Sprite;
+  revealed: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -77,24 +77,27 @@ export class GameScene extends Phaser.Scene {
 
   private inputManager!: InputManager;
   private player!: Phaser.Physics.Arcade.Sprite;
+  private surfboardOverlay?: Phaser.GameObjects.Sprite;
   private facing = 1;
+  private wasOnGround = false;
 
-  // Parallax layers
-  private farBg!: Phaser.GameObjects.TileSprite;
-  private midBg!: Phaser.GameObjects.TileSprite;
+  // Parallax backdrop
+  private hdBackdrop!: Phaser.GameObjects.Image;
 
-  // Physics groups
+  // Groups & Modular Controllers
   private staticPlatforms!: Phaser.Physics.Arcade.StaticGroup;
   private springPlatforms!: Phaser.Physics.Arcade.StaticGroup;
   private movingPlatforms: MovingPlatformRef[] = [];
   private waterHazards!: Phaser.Physics.Arcade.StaticGroup;
   private spikeHazards!: Phaser.Physics.Arcade.StaticGroup;
   private pickupsGroup!: Phaser.Physics.Arcade.Group;
-  private eggs: EggEntity[] = [];
-  private enemies: EnemyEntity[] = [];
-  private boomerangs: BoomerangEntity[] = [];
-  private bossProjectiles: BossProjectile[] = [];
   private rollingBoulders!: Phaser.Physics.Arcade.Group;
+
+  private enemyManager!: EnemyManager;
+  private bossController!: BossController;
+
+  private eggs: EggEntity[] = [];
+  private boomerangs: BoomerangEntity[] = [];
   private checkpoints: Array<{
     sprite: Phaser.GameObjects.Sprite;
     x: number;
@@ -102,6 +105,8 @@ export class GameScene extends Phaser.Scene {
     label: string;
     activated: boolean;
   }> = [];
+  private shopDoors: ShopDoorEntity[] = [];
+  private secretBlocks: SecretBlockEntity[] = [];
   private signposts: Array<{ x: number; text: string; shown: boolean }> = [];
   private spawners: Array<{ x: number; y: number; intervalMs: number; speed: number; timer: number }> =
     [];
@@ -128,38 +133,31 @@ export class GameScene extends Phaser.Scene {
   private rottenCurseTimer = 0;
   private rottenCloud?: Phaser.GameObjects.Sprite;
   private lowVitalityChirpTimer = 0;
+  private shopCooldownTimer = 0;
 
-  private respawnX = 72;
-  private respawnY = 270;
+  private respawnX = 144;
+  private respawnY = 540;
 
-  // Regional Cameo Buddy state
+  // Regional Cameo Buddy
   private buddyId!: BuddyId;
-  private buddyCharge = 35; // Start partially charged so players discover buddies quickly
+  private buddyCharge = 40;
   private buddyActiveTimer = 0;
   private buddyDurationMs = 12000;
-  private buddySprite?: Phaser.GameObjects.Sprite;
+  private buddySprite?: Phaser.GameObjects.Image;
   private buddyBalloon?: Phaser.GameObjects.Sprite;
   private buddyActionTimer = 0;
   private buddyBuoys: Array<{ sprite: Phaser.Physics.Arcade.Sprite; ageMs: number }> = [];
 
-  // Weather state
+  // Weather
   private weatherTimer = 0;
   private weatherPhase: 'clear' | 'rain' | 'wind' = 'clear';
   private windForceX = 0;
   private weatherParticles: Phaser.GameObjects.Rectangle[] = [];
+  private waterTiles: Phaser.GameObjects.TileSprite[] = [];
+  private waterFrameTimer = 0;
+  private waterFrame = 0;
 
-  // Boss state
-  private bossTriggered = false;
-  private bossDefeated = false;
-  private bossSprite?: Phaser.Physics.Arcade.Sprite;
-  private bossHp = 10;
-  private bossMaxHp = 10;
-  private bossActionTimer = 0;
-  private bossHitFlashTimer = 0;
-  private bossDir = -1;
-  private arenaLeftWall?: Phaser.GameObjects.Rectangle;
-
-  // Pause & End flags
+  // Flags
   private isPaused = false;
   private isTransitioning = false;
 
@@ -168,23 +166,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: { level: LevelDefinition; isCustom?: boolean }): void {
-    this.level = data.level;
+    this.level = toHdLevel(data.level);
     this.isCustom = Boolean(data.isCustom);
 
-    const save = saveManager.getData();
-    this.heroId = save.hero;
-    this.lives = save.lives;
-    this.hasDoublePluggers = save.upgrades.includes('double-pluggers');
-    this.hasSteelBoomerang = save.upgrades.includes('steel-boomerang');
-    this.hasArmour = save.upgrades.includes('akubra-armour');
-    this.hasEskyPouch = save.upgrades.includes('esky-pouch');
-    this.hasSurfboard = save.upgrades.includes('golden-malibu');
+    this.syncUpgradesFromSave(true);
 
     this.vitality = MAX_VITALITY;
     this.score = 0;
     this.dollarydoosCollected = 0;
     this.elapsedSec = 0;
     this.tookDamage = false;
+    this.wasOnGround = false;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.airJumpsUsed = 0;
@@ -194,12 +186,13 @@ export class GameScene extends Phaser.Scene {
     this.rottenCurseTimer = 0;
     this.rottenCloud = undefined;
     this.lowVitalityChirpTimer = 0;
+    this.shopCooldownTimer = 0;
 
     this.respawnX = this.level.spawn.x;
     this.respawnY = this.level.spawn.y;
 
     this.buddyId = this.level.buddy.id;
-    this.buddyCharge = 40;
+    this.buddyCharge = 45;
     this.buddyActiveTimer = 0;
     this.buddyDurationMs = BUDDY_PROFILES[this.buddyId].durationMs;
     this.buddySprite = undefined;
@@ -209,55 +202,61 @@ export class GameScene extends Phaser.Scene {
 
     this.movingPlatforms = [];
     this.eggs = [];
-    this.enemies = [];
     this.boomerangs = [];
-    this.bossProjectiles = [];
     this.checkpoints = [];
+    this.shopDoors = [];
+    this.secretBlocks = [];
     this.signposts = [];
     this.spawners = [];
     this.weatherParticles = [];
+    this.waterTiles = [];
 
     this.weatherTimer = 0;
     this.weatherPhase = this.level.weather === 'tropical-rain' ? 'rain' : 'clear';
     this.windForceX = 0;
-
-    this.bossTriggered = false;
-    this.bossDefeated = false;
-    this.bossSprite = undefined;
-    this.bossHp = this.level.boss.maxHp;
-    this.bossMaxHp = this.level.boss.maxHp;
-    this.bossActionTimer = 0;
-    this.bossHitFlashTimer = 0;
-    this.bossDir = -1;
-    this.arenaLeftWall = undefined;
+    this.waterFrameTimer = 0;
+    this.waterFrame = 0;
 
     this.isPaused = false;
     this.isTransitioning = false;
   }
 
+  private syncUpgradesFromSave(initial = false): void {
+    const save = saveManager.getData();
+    this.heroId = save.hero;
+    this.lives = save.lives;
+    this.hasDoublePluggers = save.upgrades.includes('double-pluggers');
+    if (save.upgrades.includes('steel-boomerang')) this.hasSteelBoomerang = true;
+    if (initial || save.upgrades.includes('akubra-armour')) {
+      this.hasArmour = save.upgrades.includes('akubra-armour');
+    }
+    this.hasEskyPouch = save.upgrades.includes('esky-pouch');
+    if (save.upgrades.includes('golden-malibu')) {
+      this.hasSurfboard = true;
+    } else if (initial) {
+      this.hasSurfboard = false;
+    }
+  }
+
   create(): void {
-    this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight + 80);
+    this.physics.world.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight + 160);
     this.physics.world.gravity.y = this.level.gravity;
 
     soundEngine.playMusic(this.level.musicTrack);
 
-    // 1. 4-Layer Regional Parallax Backdrop
-    this.add
-      .image(320, 180, `bg-sky-${this.level.biome}`)
+    // 1. Full-Bleed 1280x720 HD Painted Sega Arcade Parallax Backdrop (pans smoothly with 0 seams!)
+    const bgKey =
+      this.level.biome === 'custom' || !this.textures.exists(`bg-${this.level.biome}`)
+        ? 'bg-sydney'
+        : `bg-${this.level.biome}`;
+
+    this.hdBackdrop = this.add
+      .image(HD_VIEW_WIDTH / 2 + 160, HD_VIEW_HEIGHT / 2, bgKey)
+      .setDisplaySize(1600, 900)
       .setScrollFactor(0)
       .setDepth(-30);
 
-    this.farBg = this.add
-      .tileSprite(320, 210, 640, 240, `bg-far-${this.level.biome}`)
-      .setScrollFactor(0)
-      .setDepth(-20);
-
-    this.midBg = this.add
-      .tileSprite(320, 290, 640, 120, `bg-mid-${this.level.biome}`)
-      .setScrollFactor(0)
-      .setDepth(-10);
-
-    // 2. Build Platforms, Hazards, Pickups, Eggs, Checkpoints, Signposts, Enemies
+    // 2. Physics Groups
     this.staticPlatforms = this.physics.add.staticGroup();
     this.springPlatforms = this.physics.add.staticGroup();
     this.waterHazards = this.physics.add.staticGroup();
@@ -266,24 +265,32 @@ export class GameScene extends Phaser.Scene {
     this.rollingBoulders = this.physics.add.group();
 
     this.buildLevelGeometry();
-    this.buildPickupsAndProps();
-    this.buildEnemies();
-    this.buildBoss();
+    this.buildPickupsPropsAndDoors();
+
+    // Modular Enemy Manager & Boss Controller
+    this.enemyManager = new EnemyManager(this, this.staticPlatforms);
+    this.enemyManager.spawnFromLevel(this.level);
+
+    this.bossController = new BossController(this, this.level, this.staticPlatforms);
     this.buildWeatherOverlay();
 
-    // 3. Create Hero Player
-    this.player = this.physics.add.sprite(
-      this.respawnX,
-      this.respawnY,
-      `hero-${this.heroId}-idle`,
-    );
+    // 3. Create Hero Player (Jacko or Matilda HD!)
+    const startTex = this.heroId === 'matilda' ? 'hero-matilda' : 'hero-jacko-0';
+    this.player = this.physics.add.sprite(this.respawnX, this.respawnY, startTex);
     this.player.setDepth(10);
     this.player.setCollideWorldBounds(true);
     const pBody = this.player.body as Phaser.Physics.Arcade.Body;
-    pBody.setSize(16, 26);
-    pBody.setOffset(6, 5);
+    pBody.setSize(38, 72);
+    pBody.setOffset((this.player.width - 38) / 2, this.player.height - 74);
 
-    // 4. Colliders
+    // Dynamic Surfboard Sprite rendered beneath Matilda's boots when surfing!
+    this.surfboardOverlay = this.add
+      .sprite(this.player.x, this.player.y + 42, 'item-surfboard')
+      .setScale(1.35)
+      .setDepth(9)
+      .setVisible(false);
+
+    // 4. Colliders & Overlaps
     this.physics.add.collider(this.player, this.staticPlatforms, (_player, platformObj) => {
       const plat = platformObj as Phaser.GameObjects.GameObject;
       if (plat.getData('crumble') && pBody.touching.down) {
@@ -293,10 +300,10 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.collider(this.player, this.springPlatforms, () => {
       if (pBody.touching.down) {
-        this.player.setVelocityY(-555);
+        this.player.setVelocityY(-940);
         this.airJumpsUsed = 0;
         soundEngine.playSfx('spring');
-        this.spawnPixelBurst(this.player.x, this.player.y + 14, 0x4ade80, 8);
+        this.spawnPixelBurst(this.player.x, this.player.y + 34, 0x4ade80, 12);
       }
     });
 
@@ -310,10 +317,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.rollingBoulders, this.staticPlatforms);
     this.physics.add.overlap(this.player, this.rollingBoulders, (_p, boulder) => {
       const b = boulder as Phaser.Physics.Arcade.Sprite;
-      if (this.invincibleTimer > 0 || this.buddyActiveTimer > 0 && this.buddyId === 'crikey-steve') {
-        this.spawnPixelBurst(b.x, b.y, 0xd97706, 10);
+      if (this.invincibleTimer > 0 || (this.buddyActiveTimer > 0 && this.buddyId === 'crikey-steve')) {
+        this.spawnPixelBurst(b.x, b.y, 0xd97706, 14);
         b.destroy();
-        this.score += 100;
+        this.score += 120;
       } else {
         b.destroy();
         this.damagePlayer(false);
@@ -323,14 +330,23 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.pickupsGroup, (_p, item) => {
       this.collectPickup(item as Phaser.Physics.Arcade.Sprite);
     });
+    this.physics.add.overlap(this.player, this.enemyManager.bouncyCoins, (_p, item) => {
+      this.collectPickup(item as Phaser.Physics.Arcade.Sprite);
+    });
 
-    // Camera setup
+    // Camera with crisp HD framing
     this.cameras.main.setBounds(0, 0, this.level.worldWidth, this.level.worldHeight);
     this.cameras.main.startFollow(this.player, true, 0.14, 0.12);
-    this.cameras.main.setDeadzone(90, 50);
+    this.cameras.main.setDeadzone(160, 90);
 
-    // Input & HUD Scene
+    // Input & HD HUD Overlay
     this.inputManager = new InputManager(this);
+
+    // Ensure Escape always toggles pause reliably on single press (unless a DOM modal dialog is open)
+    this.input.keyboard?.on('keydown-ESC', () => {
+      if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) return;
+      this.togglePause();
+    });
 
     if (this.scene.isActive('HudScene')) {
       this.scene.stop('HudScene');
@@ -343,7 +359,6 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // Welcome toast
     this.showToast(`${this.level.name.toUpperCase()} — ${this.level.subtitle}`, '#facc15', 3200);
     this.emitHudSnapshot();
   }
@@ -358,7 +373,7 @@ export class GameScene extends Phaser.Scene {
           p.y + p.height / 2,
           'prop-spring',
         ) as Phaser.Physics.Arcade.Sprite;
-        spr.setDisplaySize(p.width, p.height);
+        spr.setDisplaySize(Math.max(72, p.width), Math.max(36, p.height));
         spr.refreshBody();
         continue;
       }
@@ -379,13 +394,12 @@ export class GameScene extends Phaser.Scene {
 
         if (p.label) {
           this.add
-            .text(p.x + p.width / 2, p.y - 10, p.label.toUpperCase(), {
-              fontFamily: '"Courier New", monospace',
-              fontSize: '8px',
-              fontStyle: 'bold',
+            .text(p.x + p.width / 2, p.y - 18, p.label.toUpperCase(), {
+              fontFamily: ARCADE_FONT,
+              fontSize: '9px',
               color: '#fef08a',
-              stroke: '#0f172a',
-              strokeThickness: 2,
+              stroke: '#0b132b',
+              strokeThickness: 4,
             })
             .setOrigin(0.5);
         }
@@ -396,8 +410,8 @@ export class GameScene extends Phaser.Scene {
           originX: tile.x,
           originY: tile.y,
           axis: p.moveAxis ?? 'x',
-          range: p.moveRange ?? 70,
-          speed: p.moveSpeed ?? 65,
+          range: p.moveRange ?? 140,
+          speed: p.moveSpeed ?? 110,
           phase: 0,
           lastX: tile.x,
           lastY: tile.y,
@@ -413,6 +427,7 @@ export class GameScene extends Phaser.Scene {
         p.height,
         key,
       );
+      tile.setDepth(2);
       this.physics.add.existing(tile, true);
       const staticBody = tile.body as Phaser.Physics.Arcade.StaticBody;
       staticBody.setSize(p.width, p.height);
@@ -430,8 +445,8 @@ export class GameScene extends Phaser.Scene {
           x: h.x,
           y: h.y,
           intervalMs: h.intervalMs ?? 3200,
-          speed: h.speed ?? 145,
-          timer: 1000,
+          speed: h.speed ?? 240,
+          timer: 1100,
         });
         continue;
       }
@@ -442,9 +457,10 @@ export class GameScene extends Phaser.Scene {
           h.y + h.height / 2,
           h.width,
           h.height,
-          'tile-water',
+          'tile-water-0',
         );
         water.setDepth(5);
+        this.waterTiles.push(water);
         this.physics.add.existing(water, true);
         const body = water.body as Phaser.Physics.Arcade.StaticBody;
         body.setSize(h.width, h.height);
@@ -458,6 +474,7 @@ export class GameScene extends Phaser.Scene {
           h.height,
           'prop-spikes',
         );
+        spikes.setDepth(4);
         this.physics.add.existing(spikes, true);
         const body = spikes.body as Phaser.Physics.Arcade.StaticBody;
         body.setSize(h.width, h.height);
@@ -467,8 +484,75 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private buildPickupsAndProps(): void {
-    // Pickups (Snacks & Dollarydoos)
+  private buildPickupsPropsAndDoors(): void {
+    // 1. Foreground Aussie Decorative Props
+    for (const d of this.level.decor ?? []) {
+      const key = `decor-${d.kind}`;
+      if (this.textures.exists(key)) {
+        this.add.image(d.x, d.y, key).setDepth(1);
+      }
+    }
+
+    // 2. Iconic Wonder Boy in Monster Land In-Level Shop / Milk Bar Doors!
+    for (const door of this.level.shopDoors ?? []) {
+      const spr = this.add
+        .sprite(door.x, door.y, 'prop-shop-door')
+        .setDepth(3)
+        .setInteractive({ useHandCursor: true });
+
+      this.add
+        .text(door.x, door.y - 68, door.label.toUpperCase(), {
+          fontFamily: ARCADE_FONT,
+          fontSize: '9px',
+          color: '#facc15',
+          backgroundColor: '#0b132bd9',
+          padding: { x: 6, y: 3 },
+        })
+        .setOrigin(0.5)
+        .setDepth(4);
+
+      const prompt = this.add
+        .text(door.x, door.y - 90, 'PRESS [↑] OR CLICK TO ENTER', {
+          fontFamily: ARCADE_FONT,
+          fontSize: '8px',
+          color: '#4ade80',
+          stroke: '#020617',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5)
+        .setDepth(15)
+        .setVisible(false);
+
+      spr.on('pointerdown', () => {
+        if (Math.abs(this.player.x - door.x) < 150) {
+          this.enterInLevelShop(door.label);
+        }
+      });
+
+      this.shopDoors.push({ x: door.x, y: door.y, label: door.label, prompt });
+    }
+
+    // 3. Hidden Secret Monster Land Coin Blocks!
+    for (const blk of this.level.secretBlocks ?? []) {
+      const spr = this.add.sprite(blk.x, blk.y, 'prop-secret-sparkle').setDepth(4).setAlpha(0.65);
+      this.tweens.add({
+        targets: spr,
+        alpha: 0.2,
+        scale: 1.25,
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+      });
+      this.secretBlocks.push({
+        x: blk.x,
+        y: blk.y,
+        reward: blk.reward,
+        sprite: spr,
+        revealed: false,
+      });
+    }
+
+    // 4. Pickups (Snacks & Spinning Gold Dollarydoos)
     for (const item of this.level.pickups) {
       if (item.kind === 'dollarydoo') {
         const coin = this.pickupsGroup.create(
@@ -477,6 +561,7 @@ export class GameScene extends Phaser.Scene {
           'coin-dollarydoo-0',
         ) as Phaser.Physics.Arcade.Sprite;
         coin.play('anim-coin');
+        coin.setDepth(6);
         coin.setData('kind', 'dollarydoo');
         coin.setData('value', item.value ?? 5);
       } else {
@@ -487,11 +572,12 @@ export class GameScene extends Phaser.Scene {
           item.y,
           cfg.spriteKey,
         ) as Phaser.Physics.Arcade.Sprite;
+        snack.setDepth(6);
         snack.setData('kind', 'snack');
         snack.setData('snackType', snackType);
         this.tweens.add({
           targets: snack,
-          y: item.y - 5,
+          y: item.y - 8,
           duration: 850 + Math.random() * 250,
           yoyo: true,
           repeat: -1,
@@ -500,7 +586,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Giant Emu / Mystery Eggs
+    // 5. Giant Emu / Mystery Eggs
     for (const eggDef of this.level.eggs) {
       const tex =
         eggDef.reward === 'buddy'
@@ -515,117 +601,44 @@ export class GameScene extends Phaser.Scene {
       (eggSprite.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
       (eggSprite.body as Phaser.Physics.Arcade.Body).setImmovable(true);
       eggSprite.setDepth(6);
-      this.eggs.push({
-        sprite: eggSprite,
-        reward: eggDef.reward,
-        hits: 0,
-        opened: false,
-      });
+      this.eggs.push({ sprite: eggSprite, reward: eggDef.reward, hits: 0, opened: false });
     }
 
-    // Checkpoints
+    // 6. Checkpoints
     for (const cp of this.level.checkpoints) {
       const spr = this.add.sprite(cp.x, cp.y, 'prop-checkpoint-off').setDepth(4);
       this.add
-        .text(cp.x, cp.y - 26, cp.label, {
-          fontFamily: '"Courier New", monospace',
+        .text(cp.x, cp.y - 46, cp.label, {
+          fontFamily: ARCADE_FONT,
           fontSize: '8px',
-          fontStyle: 'bold',
           color: '#fef08a',
-          stroke: '#0f172a',
-          strokeThickness: 2,
+          stroke: '#0b132b',
+          strokeThickness: 4,
         })
         .setOrigin(0.5)
         .setDepth(4);
-      this.checkpoints.push({
-        sprite: spr,
-        x: cp.x,
-        y: cp.y,
-        label: cp.label,
-        activated: false,
-      });
+      this.checkpoints.push({ sprite: spr, x: cp.x, y: cp.y, label: cp.label, activated: false });
     }
 
-    // Aussie Signposts
+    // 7. Aussie Road Signposts
     for (const sign of this.level.signposts) {
       this.add.sprite(sign.x, sign.y, 'prop-signpost').setDepth(3);
       this.signposts.push({ x: sign.x, text: sign.text, shown: false });
     }
 
-    // Finale Story Visual: Digger the Kelpie & Golden Meat Pie waiting at Tasmania Finale!
+    // 8. Finale Showcase: Digger the Kelpie & Golden Meat Pie!
     if (this.level.isFinale) {
-      const diggerX = this.level.worldWidth - 52;
-      const digger = this.add.sprite(diggerX, 294, 'digger-kelpie-0').setDepth(6);
+      const diggerX = this.level.worldWidth - 104;
+      const digger = this.add.sprite(diggerX, 588, 'digger-kelpie-0').setDepth(6);
       digger.play('anim-digger');
-      const pie = this.add.sprite(diggerX - 24, 298, 'golden-meat-pie').setDepth(6);
-      this.tweens.add({
-        targets: pie,
-        y: 290,
-        duration: 750,
-        yoyo: true,
-        repeat: -1,
-      });
+      const pie = this.add.sprite(diggerX - 58, 594, 'golden-meat-pie').setDepth(6);
+      this.tweens.add({ targets: pie, y: 580, duration: 750, yoyo: true, repeat: -1 });
     }
-  }
-
-  private buildEnemies(): void {
-    const flyingTypes = new Set<EnemyType>([
-      'magpie',
-      'bluebottle',
-      'possum',
-      'seagull',
-      'box-stinger',
-      'drop-bear',
-    ]);
-
-    for (const def of this.level.enemies) {
-      const flying = flyingTypes.has(def.type);
-      const spr = this.physics.add.sprite(def.x, def.y, `enemy-${def.type}-0`);
-      spr.play(`anim-enemy-${def.type}`);
-      spr.setDepth(8);
-      const body = spr.body as Phaser.Physics.Arcade.Body;
-      body.setAllowGravity(!flying);
-      body.setCollideWorldBounds(false);
-
-      if (!flying) {
-        this.physics.add.collider(spr, this.staticPlatforms);
-      }
-
-      this.enemies.push({
-        sprite: spr,
-        type: def.type,
-        homeX: def.x,
-        homeY: def.y,
-        patrolWidth: def.patrolWidth,
-        speed: def.speed,
-        dir: -1,
-        flying,
-        hopTimer: 800 + Math.random() * 1200,
-        hp: def.type === 'saltie' || def.type === 'cassowary' || def.type === 'boxing-roo' ? 2 : 1,
-      });
-    }
-  }
-
-  private buildBoss(): void {
-    const b = this.level.boss;
-    const spr = this.physics.add.sprite(b.x, b.y, `boss-${b.archetype}-0`);
-    spr.play(`anim-boss-${b.archetype}`);
-    spr.setDepth(9);
-    const body = spr.body as Phaser.Physics.Arcade.Body;
-    const flyingBoss = b.archetype === 'swoopzilla' || b.archetype === 'bunyip';
-    body.setAllowGravity(!flyingBoss);
-    body.setCollideWorldBounds(true);
-
-    if (!flyingBoss) {
-      this.physics.add.collider(spr, this.staticPlatforms);
-    }
-
-    this.bossSprite = spr;
   }
 
   private buildWeatherOverlay(): void {
     if (this.level.weather === 'none') return;
-    const count = 26;
+    const count = 42;
     const color =
       this.level.weather === 'outback-heat'
         ? 0xfde047
@@ -634,10 +647,10 @@ export class GameScene extends Phaser.Scene {
           : 0xbae6fd;
 
     for (let i = 0; i < count; i++) {
-      const w = this.level.weather === 'alpine-wind' ? 3 : 2;
-      const h = this.level.weather === 'outback-heat' ? 3 : 8;
+      const w = this.level.weather === 'alpine-wind' ? 5 : 3;
+      const h = this.level.weather === 'outback-heat' ? 5 : 16;
       const p = this.add
-        .rectangle(Math.random() * 640, Math.random() * 360, w, h, color, 0.55)
+        .rectangle(Math.random() * HD_VIEW_WIDTH, Math.random() * HD_VIEW_HEIGHT, w, h, color, 0.55)
         .setScrollFactor(0)
         .setDepth(20);
       p.setVisible(this.level.weather !== 'four-seasons');
@@ -659,23 +672,64 @@ export class GameScene extends Phaser.Scene {
     const dtMs = Math.min(delta, 40);
     const dtSec = dtMs / 1000;
     this.elapsedSec += dtSec;
+    this.shopCooldownTimer = Math.max(0, this.shopCooldownTimer - dtMs);
 
-    // Parallax scroll synced to camera
-    const camX = this.cameras.main.scrollX;
-    this.farBg.tilePositionX = camX * 0.22;
-    this.midBg.tilePositionX = camX * 0.5;
+    // Smooth cinematic HD backdrop parallax pan across the whole level (zero repeat seams!)
+    const maxScroll = Math.max(1, this.level.worldWidth - HD_VIEW_WIDTH);
+    const progress = Phaser.Math.Clamp(this.cameras.main.scrollX / maxScroll, 0, 1);
+    this.hdBackdrop.x = Phaser.Math.Linear(HD_VIEW_WIDTH / 2 + 160, HD_VIEW_WIDTH / 2 - 160, progress);
+
+    // Animate shimmering water waves
+    this.waterFrameTimer += dtMs;
+    if (this.waterFrameTimer >= 260) {
+      this.waterFrameTimer = 0;
+      this.waterFrame = 1 - this.waterFrame;
+      for (const wt of this.waterTiles) {
+        wt.setTexture(`tile-water-${this.waterFrame}`);
+      }
+    }
 
     this.updateMovingPlatforms(dtSec);
     this.updateWeather(dtMs, dtSec);
-    this.updatePlayerMovement(input, dtMs, dtSec);
+    this.updatePlayerMovement(input, dtMs);
+    this.updateShopDoorsAndSecretBlocks(input);
     this.updateVitalityAndTimers(dtMs, dtSec);
     this.updateBoomerangs(dtMs);
     this.updateEggs();
     this.updateCheckpointsAndSignposts();
     this.updateBuddy(dtMs);
-    this.updateEnemies(dtMs);
+
+    const frozenByTrev = this.buddyActiveTimer > 0 && this.buddyId === 'bushie-trev';
+    const invincOrSteve =
+      this.invincibleTimer > 0 || (this.buddyActiveTimer > 0 && this.buddyId === 'crikey-steve');
+
+    this.enemyManager.update(
+      dtMs,
+      this.elapsedSec,
+      this.player,
+      frozenByTrev,
+      invincOrSteve,
+      (ex, ey) => {
+        this.spawnPixelBurst(ex, ey, 0xfacc15, 14);
+        this.score += 180;
+        this.buddyCharge = Math.min(100, this.buddyCharge + 14);
+      },
+      () => this.damagePlayer(false),
+      () => this.player.setVelocityY(-510),
+    );
+
     this.updateSpawners(dtMs);
-    this.updateBoss(dtMs);
+
+    this.bossController.update(dtMs, this.elapsedSec, this.player, {
+      onArenaLocked: (introText) => this.showToast(introText, '#f87171', 3600),
+      onPlayerHit: () => this.damagePlayer(false),
+      onStompHit: () => this.player.setVelocityY(-570),
+      onBossDamaged: () => {
+        this.score += 150;
+        this.buddyCharge = Math.min(100, this.buddyCharge + 10);
+      },
+      onBossDefeated: (bx, by) => this.handleBossDefeat(bx, by),
+    });
 
     this.emitHudSnapshot();
   }
@@ -683,7 +737,7 @@ export class GameScene extends Phaser.Scene {
   private updateMovingPlatforms(dtSec: number): void {
     const pBody = this.player.body as Phaser.Physics.Arcade.Body;
     for (const mp of this.movingPlatforms) {
-      mp.phase += (mp.speed / Math.max(20, mp.range)) * dtSec;
+      mp.phase += (mp.speed / Math.max(40, mp.range)) * dtSec;
       const offset = Math.sin(mp.phase) * mp.range;
       const targetX = mp.axis === 'x' ? mp.originX + offset : mp.originX;
       const targetY = mp.axis === 'y' ? mp.originY + offset : mp.originY;
@@ -693,12 +747,11 @@ export class GameScene extends Phaser.Scene {
       mp.sprite.setPosition(targetX, targetY);
       mp.body.updateFromGameObject();
 
-      // Carry player smoothly if standing atop this moving platform
       const standingOn =
         pBody.touching.down &&
-        Math.abs(pBody.bottom - mp.body.top) <= 10 &&
-        this.player.x >= mp.body.left - 10 &&
-        this.player.x <= mp.body.right + 10;
+        Math.abs(pBody.bottom - mp.body.top) <= 16 &&
+        this.player.x >= mp.body.left - 18 &&
+        this.player.x <= mp.body.right + 18;
       if (standingOn) {
         this.player.x += dx;
         this.player.y += dy;
@@ -718,12 +771,12 @@ export class GameScene extends Phaser.Scene {
         this.weatherTimer = 0;
         if (this.weatherPhase === 'clear') {
           this.weatherPhase = 'rain';
-          this.windForceX = -22;
-          this.showToast('MELBOURNE WEATHER: SUDDEN SHOWER!', '#38bdf8', 2000);
+          this.windForceX = -38;
+          this.showToast('MELBOURNE WEATHER: SUDDEN SHOWER!', '#38bdf8', 2200);
         } else if (this.weatherPhase === 'rain') {
           this.weatherPhase = 'wind';
-          this.windForceX = -58;
-          this.showToast('MELBOURNE WEATHER: ROARING SOUTHERLY!', '#94a3b8', 2000);
+          this.windForceX = -96;
+          this.showToast('MELBOURNE WEATHER: ROARING SOUTHERLY!', '#94a3b8', 2200);
         } else {
           this.weatherPhase = 'clear';
           this.windForceX = 0;
@@ -731,61 +784,60 @@ export class GameScene extends Phaser.Scene {
         }
       }
     } else if (this.level.weather === 'alpine-wind') {
-      this.windForceX = -32;
+      this.windForceX = -56;
     }
 
-    const active =
-      this.level.weather !== 'four-seasons' || this.weatherPhase !== 'clear';
-
+    const active = this.level.weather !== 'four-seasons' || this.weatherPhase !== 'clear';
     for (const p of this.weatherParticles) {
       p.setVisible(active);
       if (!active) continue;
       if (this.level.weather === 'outback-heat') {
-        p.y -= 28 * dtSec;
-        p.x += Math.sin(this.elapsedSec * 2 + p.y * 0.05) * 14 * dtSec;
-        if (p.y < -8) {
-          p.y = 368;
-          p.x = Math.random() * 640;
+        p.y -= 52 * dtSec;
+        p.x += Math.sin(this.elapsedSec * 2 + p.y * 0.03) * 24 * dtSec;
+        if (p.y < -12) {
+          p.y = HD_VIEW_HEIGHT + 12;
+          p.x = Math.random() * HD_VIEW_WIDTH;
         }
       } else {
-        p.y += (this.level.weather === 'alpine-wind' ? 95 : 230) * dtSec;
-        p.x += (this.windForceX * 2.2 - 35) * dtSec;
-        if (p.y > 368) {
-          p.y = -8;
-          p.x = Math.random() * 680;
+        p.y += (this.level.weather === 'alpine-wind' ? 185 : 420) * dtSec;
+        p.x += (this.windForceX * 2.1 - 65) * dtSec;
+        if (p.y > HD_VIEW_HEIGHT + 12) {
+          p.y = -12;
+          p.x = Math.random() * (HD_VIEW_WIDTH + 80);
         }
-        if (p.x < -8) p.x = 648;
+        if (p.x < -12) p.x = HD_VIEW_WIDTH + 12;
       }
     }
   }
 
-  private updatePlayerMovement(
-    input: ReturnType<InputManager['poll']>,
-    dtMs: number,
-    _dtSec: number,
-  ): void {
+  private updatePlayerMovement(input: ReturnType<InputManager['poll']>, dtMs: number): void {
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const onGround = body.blocked.down || body.touching.down;
 
+    // Landing dust puff juice!
+    if (onGround && !this.wasOnGround) {
+      this.spawnPixelBurst(this.player.x, this.player.y + 38, 0xfef08a, 5);
+    }
+    this.wasOnGround = onGround;
+
     if (onGround) {
-      this.coyoteTimer = 110;
+      this.coyoteTimer = 115;
       this.airJumpsUsed = 0;
     } else {
       this.coyoteTimer = Math.max(0, this.coyoteTimer - dtMs);
     }
 
     if (input.jumpJustPressed) {
-      this.jumpBufferTimer = 125;
+      this.jumpBufferTimer = 130;
     } else {
       this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dtMs);
     }
 
-    // Horizontal speed with upgrades, surfboard, espresso turbo & invincibility
     const espressoActive = this.buddyActiveTimer > 0 && this.buddyId === 'macca';
-    let moveSpeed = this.hasDoublePluggers ? 205 : 182;
-    if (this.hasSurfboard) moveSpeed += 48;
-    if (espressoActive) moveSpeed += 54;
-    if (this.invincibleTimer > 0) moveSpeed += 38;
+    let moveSpeed = this.hasDoublePluggers ? 365 : 325;
+    if (this.hasSurfboard) moveSpeed += 85;
+    if (espressoActive) moveSpeed += 90;
+    if (this.invincibleTimer > 0) moveSpeed += 65;
 
     const effectiveWind = espressoActive ? 0 : this.windForceX;
 
@@ -801,55 +853,50 @@ export class GameScene extends Phaser.Scene {
       body.setVelocityX(effectiveWind * 0.45);
     }
 
-    // Jump + Double-Pluggers Double Jump + Bazza Keepy-Uppy Balloon Bounce!
     const bazzaActive = this.buddyActiveTimer > 0 && this.buddyId === 'bazza';
 
-    if (this.jumpBufferTimer > 0) {
+    // Don't jump if player pressed Up right in front of a Shop Door
+    const nearShopDoor = this.shopDoors.some((d) => Math.abs(this.player.x - d.x) < 54);
+    if (this.jumpBufferTimer > 0 && !(nearShopDoor && input.upJustPressed)) {
       if (this.coyoteTimer > 0) {
-        const jumpVel = this.hasSurfboard ? -415 : -390;
+        const jumpVel = this.hasSurfboard ? -715 : -670;
         body.setVelocityY(jumpVel);
         this.coyoteTimer = 0;
         this.jumpBufferTimer = 0;
         soundEngine.playSfx('jump');
+        this.spawnPixelBurst(this.player.x, this.player.y + 38, 0xe2e8f0, 5);
       } else if (bazzaActive) {
-        // Keepy-Uppy balloon floaty bounce + playful bark ring!
-        body.setVelocityY(-355);
+        body.setVelocityY(-610);
         this.jumpBufferTimer = 0;
         soundEngine.playSfx('keepy-uppy');
         this.triggerKeepyUppyBark();
       } else if (this.hasDoublePluggers && this.airJumpsUsed < 1) {
-        body.setVelocityY(-365);
+        body.setVelocityY(-625);
         this.airJumpsUsed++;
         this.jumpBufferTimer = 0;
         soundEngine.playSfx('double-jump');
-        this.spawnPixelBurst(this.player.x, this.player.y + 12, 0xfacc15, 6);
+        this.spawnPixelBurst(this.player.x, this.player.y + 30, 0xfacc15, 9);
       }
     }
 
-    // Variable jump height cut when releasing Jump early
-    if (!input.jumpHeld && body.velocity.y < -150) {
+    if (!input.jumpHeld && body.velocity.y < -260) {
       body.setVelocityY(body.velocity.y * 0.85);
     }
 
-    // Boomerang throw
     this.throwCooldownTimer = Math.max(0, this.throwCooldownTimer - dtMs);
     if (input.throwJustPressed && this.throwCooldownTimer <= 0) {
       this.throwBoomerang();
     }
 
-    // Manual Buddy Summon when charged to 100%
-    if (input.buddyJustPressed) {
-      if (this.buddyCharge >= 100 && this.buddyActiveTimer <= 0) {
-        this.buddyCharge = 0;
-        this.activateBuddy();
-      }
+    if (input.buddyJustPressed && this.buddyCharge >= 100 && this.buddyActiveTimer <= 0) {
+      this.buddyCharge = 0;
+      this.activateBuddy();
     }
 
-    // Rescue from falling off bottom of world
-    if (this.player.y > this.level.worldHeight + 24) {
+    if (this.player.y > this.level.worldHeight + 48) {
       if (this.buddyActiveTimer > 0 && this.buddyId === 'wedge') {
-        this.player.setPosition(this.player.x, 180);
-        body.setVelocityY(-340);
+        this.player.setPosition(this.player.x, 340);
+        body.setVelocityY(-580);
         soundEngine.playSfx('buddy');
         this.showToast('WEDGE SWOOP RESCUE!', '#c084fc', 1600);
       } else {
@@ -857,28 +904,138 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Player Animation Selection
-    if (this.hurtInvulnTimer > 1100) {
-      this.player.setTexture(`hero-${this.heroId}-hurt`);
-    } else if (this.hasSurfboard) {
-      this.player.setTexture(`hero-${this.heroId}-surf`);
-    } else if (!onGround) {
-      this.player.setTexture(`hero-${this.heroId}-jump`);
-    } else if (this.throwCooldownTimer > 140) {
-      this.player.setTexture(`hero-${this.heroId}-throw`);
-    } else if (Math.abs(body.velocity.x) > 25) {
-      if (this.player.anims.currentAnim?.key !== `anim-hero-${this.heroId}-run`) {
-        this.player.play(`anim-hero-${this.heroId}-run`, true);
+    // Smooth HD Character Animations & Expressive Arcade Squash/Stride
+    const moving = Math.abs(body.velocity.x) > 40;
+    if (this.heroId === 'jacko') {
+      this.surfboardOverlay?.setVisible(false);
+      this.player.setAngle(0);
+      if (this.hasSurfboard) {
+        this.player.stop();
+        this.player.setTexture('hero-jacko-surf');
+      } else if (!onGround) {
+        this.player.stop();
+        this.player.setTexture('hero-jacko-jump');
+      } else if (this.throwCooldownTimer > 140) {
+        this.player.stop();
+        this.player.setTexture('hero-jacko-throw');
+      } else if (moving) {
+        if (this.player.anims.currentAnim?.key !== 'anim-hero-jacko-run') {
+          this.player.play('anim-hero-jacko-run', true);
+        }
+      } else {
+        this.player.stop();
+        this.player.setTexture('hero-jacko-0');
       }
     } else {
-      this.player.stop();
-      this.player.setTexture(`hero-${this.heroId}-idle`);
+      // Matilda HD sprite: crisp stride bob, lean, jump stretch, and dynamic surfboard beneath boots!
+      if (moving && onGround) {
+        const bob = Math.abs(Math.sin(this.elapsedSec * 14));
+        this.player.setScale(1 + bob * 0.04, 1 - bob * 0.05);
+        this.player.setAngle(this.facing * (this.hasSurfboard ? 6 : 4));
+      } else if (!onGround) {
+        this.player.setScale(0.96, 1.06);
+        this.player.setAngle(this.facing * (body.velocity.y < 0 ? -5 : 5));
+      } else {
+        this.player.setScale(1, 1);
+        this.player.setAngle(0);
+      }
+
+      if (this.surfboardOverlay) {
+        this.surfboardOverlay.setVisible(this.hasSurfboard);
+        if (this.hasSurfboard) {
+          this.surfboardOverlay.setPosition(this.player.x, this.player.y + 42);
+          this.surfboardOverlay.setFlipX(this.facing < 0);
+        }
+      }
     }
   }
 
+  private updateShopDoorsAndSecretBlocks(input: ReturnType<InputManager['poll']>): void {
+    // 1. In-Level Shop Doors (Monster Land signature!)
+    for (const door of this.shopDoors) {
+      const near = Math.abs(this.player.x - door.x) < 56 && Math.abs(this.player.y - door.y) < 90;
+      door.prompt.setVisible(near);
+      if (near && input.upJustPressed && this.shopCooldownTimer <= 0) {
+        this.enterInLevelShop(door.label);
+        return;
+      }
+    }
+
+    // 2. Hidden Secret Coin Blocks (jump into from below!)
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+    for (const blk of this.secretBlocks) {
+      if (blk.revealed) continue;
+      const hitFromBelow =
+        pBody.velocity.y < -40 &&
+        Math.abs(this.player.x - blk.x) < 42 &&
+        Math.abs(pBody.top - blk.y) < 34;
+
+      if (hitFromBelow) {
+        blk.revealed = true;
+        blk.sprite.setTexture('prop-secret-hit').setAlpha(1).setScale(1);
+        this.tweens.killTweensOf(blk.sprite);
+        this.tweens.add({
+          targets: blk.sprite,
+          y: blk.y - 16,
+          duration: 110,
+          yoyo: true,
+        });
+        soundEngine.playSfx('secret-block');
+        this.spawnPixelBurst(blk.x, blk.y - 12, 0xfacc15, 16);
+
+        if (blk.reward === 'pavlova') {
+          const pav = this.pickupsGroup.create(
+            blk.x,
+            blk.y - 44,
+            'snack-pavlova',
+          ) as Phaser.Physics.Arcade.Sprite;
+          pav.setDepth(7);
+          pav.setData('kind', 'snack');
+          pav.setData('snackType', 'pavlova');
+          this.showToast('SECRET BLOCK! GOLDEN PAVLOVA REVEALED!', '#facc15', 2200);
+        } else if (blk.reward === 'dollarydoo-stash') {
+          this.enemyManager.spawnBouncyCoins(blk.x, blk.y - 24, 5, 10);
+          this.showToast('SECRET STASH! DOLLARYDOO BONANZA!', '#4ade80', 2200);
+        } else {
+          this.enemyManager.spawnBouncyCoins(blk.x, blk.y - 24, 6, 5);
+          this.showToast('SECRET MONSTER LAND COIN CLOUD!', '#facc15', 2200);
+        }
+      }
+    }
+  }
+
+  private enterInLevelShop(shopName: string): void {
+    this.shopCooldownTimer = 900;
+    soundEngine.playSfx('door-enter');
+
+    // Bank any collected Dollarydoos into wallet so player can spend them right now!
+    if (this.dollarydoosCollected > 0) {
+      saveManager.addDollarydoos(this.dollarydoosCollected);
+      this.dollarydoosCollected = 0;
+    }
+
+    this.scene.pause('GameScene');
+    if (this.scene.isActive('HudScene')) {
+      this.scene.setVisible(false, 'HudScene');
+    }
+
+    this.scene.launch('ServoShopScene', {
+      inLevel: true,
+      shopName,
+      onExitInLevel: () => {
+        this.syncUpgradesFromSave(false);
+        this.vitality = Math.min(MAX_VITALITY, this.vitality + 30);
+        if (this.scene.isActive('HudScene')) {
+          this.scene.setVisible(true, 'HudScene');
+        }
+        this.scene.resume('GameScene');
+        this.showToast('FRESH GEAR EQUIPPED! BACK ON THE TRACK!', '#4ade80', 2200);
+      },
+    });
+  }
+
   private updateVitalityAndTimers(dtMs: number, dtSec: number): void {
-    // Classic Wonder Boy draining Tucker bar
-    if (!this.bossDefeated) {
+    if (!this.bossController.defeated) {
       const drain = calculateVitalityDrain(
         this.level.vitalityDrainRate,
         this.hasEskyPouch,
@@ -901,7 +1058,6 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Hurt flashing
     if (this.hurtInvulnTimer > 0) {
       this.hurtInvulnTimer = Math.max(0, this.hurtInvulnTimer - dtMs);
       this.player.setAlpha(Math.floor(this.hurtInvulnTimer / 80) % 2 === 0 ? 1 : 0.35);
@@ -909,24 +1065,19 @@ export class GameScene extends Phaser.Scene {
       this.player.setAlpha(1);
     }
 
-    // Vegemite Invincibility glow
     if (this.invincibleTimer > 0) {
       this.invincibleTimer = Math.max(0, this.invincibleTimer - dtMs);
       const colors = [0xfacc15, 0x4ade80, 0x38bdf8, 0xf97316];
-      const tint = colors[Math.floor(this.elapsedSec * 14) % colors.length];
-      this.player.setTint(tint);
-      if (this.invincibleTimer <= 0) {
-        this.player.clearTint();
-      }
+      this.player.setTint(colors[Math.floor(this.elapsedSec * 14) % colors.length]);
+      if (this.invincibleTimer <= 0) this.player.clearTint();
     }
 
-    // Rotten Bin-Juice Curse Cloud
     if (this.rottenCurseTimer > 0) {
       this.rottenCurseTimer = Math.max(0, this.rottenCurseTimer - dtMs);
       if (this.rottenCloud) {
         this.rottenCloud.setPosition(
-          this.player.x - this.facing * 24,
-          this.player.y - 26 + Math.sin(this.elapsedSec * 7) * 4,
+          this.player.x - this.facing * 44,
+          this.player.y - 48 + Math.sin(this.elapsedSec * 7) * 8,
         );
       }
       if (this.rottenCurseTimer <= 0 && this.rottenCloud) {
@@ -938,27 +1089,28 @@ export class GameScene extends Phaser.Scene {
 
   private throwBoomerang(): void {
     const espressoActive = this.buddyActiveTimer > 0 && this.buddyId === 'macca';
-    const stats = getBoomerangStats(this.hasSteelBoomerang, espressoActive);
-    if (this.boomerangs.length >= stats.maxActive) return;
+    const base = getBoomerangStats(this.hasSteelBoomerang, espressoActive);
+    if (this.boomerangs.length >= base.maxActive) return;
 
-    this.throwCooldownTimer = stats.cooldownMs;
+    this.throwCooldownTimer = base.cooldownMs;
     const key = this.hasSteelBoomerang ? 'boomerang-steel-0' : 'boomerang-0';
     const anim = this.hasSteelBoomerang ? 'anim-boomerang-steel' : 'anim-boomerang';
 
-    const spr = this.physics.add.sprite(this.player.x + this.facing * 14, this.player.y - 2, key);
+    const spr = this.physics.add.sprite(this.player.x + this.facing * 26, this.player.y - 6, key);
     spr.play(anim);
     spr.setDepth(11);
     const bBody = spr.body as Phaser.Physics.Arcade.Body;
     bBody.setAllowGravity(false);
-    bBody.setVelocityX(this.facing * stats.speed);
+    const hdSpeed = Math.round(base.speed * 1.75);
+    bBody.setVelocityX(this.facing * hdSpeed);
 
     this.boomerangs.push({
       sprite: spr,
       startX: spr.x,
       dir: this.facing,
-      maxDistance: stats.maxDistance,
-      speed: stats.speed,
-      damage: stats.damage,
+      maxDistance: base.maxDistance * 1.85,
+      speed: hdSpeed,
+      damage: base.damage,
       returning: false,
       ageMs: 0,
     });
@@ -971,6 +1123,14 @@ export class GameScene extends Phaser.Scene {
       const b = this.boomerangs[i];
       b.ageMs += dtMs;
 
+      // Subtle arcade sparkle trail
+      if (Math.random() < 0.45) {
+        const dot = this.add
+          .rectangle(b.sprite.x, b.sprite.y, 5, 5, this.hasSteelBoomerang ? 0x22d3ee : 0xfacc15, 0.7)
+          .setDepth(10);
+        this.tweens.add({ targets: dot, alpha: 0, scale: 0.2, duration: 160, onComplete: () => dot.destroy() });
+      }
+
       if (!b.returning && Math.abs(b.sprite.x - b.startX) >= b.maxDistance) {
         b.returning = true;
       }
@@ -980,17 +1140,12 @@ export class GameScene extends Phaser.Scene {
           b.sprite.x,
           b.sprite.y,
           this.player.x,
-          this.player.y - 4,
+          this.player.y - 6,
         );
-        b.sprite.setVelocity(Math.cos(angle) * b.speed * 1.15, Math.sin(angle) * b.speed * 1.15);
+        b.sprite.setVelocity(Math.cos(angle) * b.speed * 1.18, Math.sin(angle) * b.speed * 1.18);
 
-        const dist = Phaser.Math.Distance.Between(
-          b.sprite.x,
-          b.sprite.y,
-          this.player.x,
-          this.player.y,
-        );
-        if (dist < 22 || b.ageMs > 2300) {
+        const dist = Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, this.player.x, this.player.y);
+        if (dist < 42 || b.ageMs > 2300) {
           b.sprite.destroy();
           this.boomerangs.splice(i, 1);
           continue;
@@ -1001,15 +1156,16 @@ export class GameScene extends Phaser.Scene {
         continue;
       }
 
-      // Boomerang grabs Dollarydoos in flight!
+      // Snag Dollarydoos (both static and bouncy!) in flight
       this.physics.overlap(b.sprite, this.pickupsGroup, (_boom, item) => {
         const pickup = item as Phaser.Physics.Arcade.Sprite;
-        if (pickup.getData('kind') === 'dollarydoo') {
-          this.collectPickup(pickup);
-        }
+        if (pickup.getData('kind') === 'dollarydoo') this.collectPickup(pickup);
+      });
+      this.physics.overlap(b.sprite, this.enemyManager.bouncyCoins, (_boom, item) => {
+        this.collectPickup(item as Phaser.Physics.Arcade.Sprite);
       });
 
-      // Boomerang hits Giant Eggs
+      // Crack Giant Eggs
       for (const egg of this.eggs) {
         if (!egg.opened && this.physics.overlap(b.sprite, egg.sprite)) {
           this.hitEgg(egg);
@@ -1017,26 +1173,34 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
-      // Boomerang hits Enemies
-      for (let eIdx = this.enemies.length - 1; eIdx >= 0; eIdx--) {
-        const enemy = this.enemies[eIdx];
-        if (this.physics.overlap(b.sprite, enemy.sprite)) {
-          this.damageEnemy(eIdx, b.damage);
-          if (!this.hasSteelBoomerang) {
-            b.returning = true;
-          }
+      // Hit Enemies
+      for (let eIdx = this.enemyManager.enemies.length - 1; eIdx >= 0; eIdx--) {
+        if (this.physics.overlap(b.sprite, this.enemyManager.enemies[eIdx].sprite)) {
+          this.enemyManager.damageEnemy(eIdx, b.damage, (ex, ey) => {
+            this.spawnPixelBurst(ex, ey, 0xfacc15, 14);
+            this.score += 180;
+            this.buddyCharge = Math.min(100, this.buddyCharge + 14);
+          });
+          if (!this.hasSteelBoomerang) b.returning = true;
           break;
         }
       }
 
-      // Boomerang hits Boss
+      // Hit Boss
       if (
-        this.bossTriggered &&
-        !this.bossDefeated &&
-        this.bossSprite &&
-        this.physics.overlap(b.sprite, this.bossSprite)
+        this.bossController.triggered &&
+        !this.bossController.defeated &&
+        this.bossController.sprite &&
+        this.physics.overlap(b.sprite, this.bossController.sprite)
       ) {
-        this.damageBoss(b.damage);
+        this.bossController.damage(
+          b.damage,
+          () => {
+            this.score += 150;
+            this.buddyCharge = Math.min(100, this.buddyCharge + 10);
+          },
+          (bx, by) => this.handleBossDefeat(bx, by),
+        );
         b.returning = true;
       }
     }
@@ -1047,9 +1211,8 @@ export class GameScene extends Phaser.Scene {
     for (const egg of this.eggs) {
       if (egg.opened) continue;
       if (this.physics.overlap(this.player, egg.sprite)) {
-        // Stomping or bumping cracks the egg!
-        if (pBody.velocity.y > 40) {
-          this.player.setVelocityY(-280);
+        if (pBody.velocity.y > 70) {
+          this.player.setVelocityY(-490);
           this.hitEgg(egg);
         } else if (egg.sprite.getData('touchCooldown') !== true) {
           egg.sprite.setData('touchCooldown', true);
@@ -1066,12 +1229,7 @@ export class GameScene extends Phaser.Scene {
     if (egg.opened) return;
     egg.hits++;
     soundEngine.playSfx('egg-crack');
-    this.tweens.add({
-      targets: egg.sprite,
-      y: egg.sprite.y - 8,
-      duration: 90,
-      yoyo: true,
-    });
+    this.tweens.add({ targets: egg.sprite, y: egg.sprite.y - 16, duration: 90, yoyo: true });
 
     if (egg.hits < 2) {
       if (egg.reward === 'surfboard' || egg.reward === 'boomerang') {
@@ -1083,14 +1241,15 @@ export class GameScene extends Phaser.Scene {
     egg.opened = true;
     const ex = egg.sprite.x;
     const ey = egg.sprite.y;
-    this.spawnPixelBurst(ex, ey, 0xfef08a, 14);
+    this.spawnPixelBurst(ex, ey, 0xfef08a, 18);
     egg.sprite.destroy();
 
     switch (egg.reward) {
       case 'surfboard': {
-        const board = this.pickupsGroup.create(ex, ey - 10, 'item-surfboard') as Phaser.Physics.Arcade.Sprite;
+        const board = this.pickupsGroup.create(ex, ey - 18, 'item-surfboard') as Phaser.Physics.Arcade.Sprite;
+        board.setDepth(7);
         board.setData('kind', 'surfboard');
-        this.tweens.add({ targets: board, y: ey - 22, duration: 350, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: board, y: ey - 36, duration: 380, yoyo: true, repeat: -1 });
         break;
       }
       case 'boomerang': {
@@ -1115,7 +1274,9 @@ export class GameScene extends Phaser.Scene {
         this.rottenCurseTimer = 7000;
         soundEngine.playSfx('hurt');
         if (this.rottenCloud) this.rottenCloud.destroy();
-        this.rottenCloud = this.add.sprite(this.player.x - 24, this.player.y - 26, 'prop-rotten-cloud').setDepth(12);
+        this.rottenCloud = this.add
+          .sprite(this.player.x - 44, this.player.y - 48, 'prop-rotten-cloud')
+          .setDepth(12);
         this.showToast('YUCK! BIN-JUICE EGG! EAT TUCKER OR SUMMON YOUR MATE!', '#c084fc', 2600);
         break;
       }
@@ -1137,82 +1298,100 @@ export class GameScene extends Phaser.Scene {
 
     if (this.buddySprite) this.buddySprite.destroy();
     this.buddySprite = this.add
-      .sprite(this.player.x - 26, this.player.y - 16, `${profile.spriteKey}-0`)
+      .image(this.player.x - 52, this.player.y - 26, profile.spriteKey)
       .setDepth(11);
-    this.buddySprite.play(`anim-${profile.spriteKey}`);
 
     if (this.buddyBalloon) {
       this.buddyBalloon.destroy();
       this.buddyBalloon = undefined;
     }
     if (this.buddyId === 'bazza') {
-      this.buddyBalloon = this.add.sprite(this.player.x, this.player.y - 34, 'item-balloon').setDepth(12);
+      this.buddyBalloon = this.add
+        .sprite(this.player.x, this.player.y - 68, 'item-balloon')
+        .setDepth(12);
     }
 
-    // Immediate activation bonuses
     if (this.buddyId === 'bushie-trev') {
       this.vitality = Math.min(MAX_VITALITY, this.vitality + 45);
-      // Drop 2 bonus Aussie snacks ahead!
-      for (const offset of [70, 130]) {
+      for (const offset of [130, 230]) {
         const snack = this.pickupsGroup.create(
-          Math.min(this.level.worldWidth - 60, this.player.x + offset),
-          this.player.y - 18,
+          Math.min(this.level.worldWidth - 110, this.player.x + offset),
+          this.player.y - 28,
           'snack-meat-pie',
         ) as Phaser.Physics.Arcade.Sprite;
+        snack.setDepth(7);
         snack.setData('kind', 'snack');
         snack.setData('snackType', 'meat-pie');
       }
     }
 
-    this.showToast(`${this.level.buddy.name.toUpperCase()}: "${this.level.buddy.quip}"`, profile.accentColor, 3000);
+    this.showToast(
+      `${this.level.buddy.name.toUpperCase()}: "${this.level.buddy.quip}"`,
+      profile.accentColor,
+      3200,
+    );
   }
 
   private triggerKeepyUppyBark(): void {
-    const ring = this.add.circle(this.player.x, this.player.y, 12, 0x38bdf8, 0.25).setStrokeStyle(2, 0xfacc15);
+    const ring = this.add
+      .circle(this.player.x, this.player.y, 24, 0x38bdf8, 0.25)
+      .setStrokeStyle(4, 0xfacc15)
+      .setDepth(12);
     this.tweens.add({
       targets: ring,
-      scale: 4.5,
+      scale: 4.8,
       alpha: 0,
-      duration: 320,
+      duration: 340,
       onComplete: () => ring.destroy(),
     });
 
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
+    for (let i = this.enemyManager.enemies.length - 1; i >= 0; i--) {
       const dist = Phaser.Math.Distance.Between(
         this.player.x,
         this.player.y,
-        this.enemies[i].sprite.x,
-        this.enemies[i].sprite.y,
+        this.enemyManager.enemies[i].sprite.x,
+        this.enemyManager.enemies[i].sprite.y,
       );
-      if (dist <= 95) {
-        this.damageEnemy(i, 2);
+      if (dist <= 185) {
+        this.enemyManager.damageEnemy(i, 2, (ex, ey) => {
+          this.spawnPixelBurst(ex, ey, 0x38bdf8, 12);
+          this.score += 180;
+        });
       }
     }
   }
 
   private updateBuddy(dtMs: number): void {
-    // Update active buddy buoys (Hopo / Wedge projectiles)
     for (let i = this.buddyBuoys.length - 1; i >= 0; i--) {
       const proj = this.buddyBuoys[i];
       proj.ageMs += dtMs;
       proj.sprite.angle += 10;
 
       let consumed = proj.ageMs > 1800;
-      for (let eIdx = this.enemies.length - 1; eIdx >= 0; eIdx--) {
-        if (this.physics.overlap(proj.sprite, this.enemies[eIdx].sprite)) {
-          this.damageEnemy(eIdx, 2);
+      for (let eIdx = this.enemyManager.enemies.length - 1; eIdx >= 0; eIdx--) {
+        if (this.physics.overlap(proj.sprite, this.enemyManager.enemies[eIdx].sprite)) {
+          this.enemyManager.damageEnemy(eIdx, 2, (ex, ey) => {
+            this.spawnPixelBurst(ex, ey, 0xfacc15, 12);
+            this.score += 180;
+          });
           consumed = true;
           break;
         }
       }
       if (
         !consumed &&
-        this.bossTriggered &&
-        !this.bossDefeated &&
-        this.bossSprite &&
-        this.physics.overlap(proj.sprite, this.bossSprite)
+        this.bossController.triggered &&
+        !this.bossController.defeated &&
+        this.bossController.sprite &&
+        this.physics.overlap(proj.sprite, this.bossController.sprite)
       ) {
-        this.damageBoss(1);
+        this.bossController.damage(
+          1,
+          () => {
+            this.score += 150;
+          },
+          (bx, by) => this.handleBossDefeat(bx, by),
+        );
         consumed = true;
       }
 
@@ -1226,9 +1405,9 @@ export class GameScene extends Phaser.Scene {
 
     this.buddyActiveTimer = Math.max(0, this.buddyActiveTimer - dtMs);
 
-    const leadOffset = this.buddyId === 'crikey-steve' ? this.facing * 32 : -this.facing * 26;
+    const leadOffset = this.buddyId === 'crikey-steve' ? this.facing * 68 : -this.facing * 56;
     const targetX = this.player.x + leadOffset;
-    const targetY = this.player.y - 16 + Math.sin(this.elapsedSec * 6) * 6;
+    const targetY = this.player.y - 26 + Math.sin(this.elapsedSec * 6.5) * 12;
     this.buddySprite.x = Phaser.Math.Linear(this.buddySprite.x, targetX, 0.16);
     this.buddySprite.y = Phaser.Math.Linear(this.buddySprite.y, targetY, 0.16);
     this.buddySprite.setFlipX(this.facing < 0);
@@ -1236,34 +1415,35 @@ export class GameScene extends Phaser.Scene {
     if (this.buddyBalloon) {
       this.buddyBalloon.setPosition(
         this.player.x,
-        this.player.y - 34 + Math.sin(this.elapsedSec * 5) * 4,
+        this.player.y - 68 + Math.sin(this.elapsedSec * 5) * 8,
       );
     }
 
-    // Crikey Steve automatically wrestles enemies in front!
     if (this.buddyId === 'crikey-steve') {
-      for (let i = this.enemies.length - 1; i >= 0; i--) {
+      for (let i = this.enemyManager.enemies.length - 1; i >= 0; i--) {
         const dist = Phaser.Math.Distance.Between(
           this.buddySprite.x,
           this.buddySprite.y,
-          this.enemies[i].sprite.x,
-          this.enemies[i].sprite.y,
+          this.enemyManager.enemies[i].sprite.x,
+          this.enemyManager.enemies[i].sprite.y,
         );
-        if (dist <= 62) {
-          this.damageEnemy(i, 3);
-          this.spawnFloatingText(this.buddySprite.x, this.buddySprite.y - 18, 'CRIKEY!', '#a3e635');
+        if (dist <= 120) {
+          this.enemyManager.damageEnemy(i, 3, (ex, ey) => {
+            this.spawnPixelBurst(ex, ey, 0xa3e635, 16);
+            this.score += 220;
+          });
+          this.spawnFloatingText(this.buddySprite.x, this.buddySprite.y - 36, 'CRIKEY!', '#a3e635');
         }
       }
     }
 
-    // Periodic Buddy Attacks (Hopo buoys, Wedge dive-bombs)
     this.buddyActionTimer -= dtMs;
     if (this.buddyActionTimer <= 0) {
       if (this.buddyId === 'hopo') {
         this.buddyActionTimer = 1050;
         const buoy = this.physics.add.sprite(this.buddySprite.x, this.buddySprite.y, 'item-buoy');
         (buoy.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
-        buoy.setVelocityX(this.facing * 280);
+        buoy.setVelocityX(this.facing * 510);
         this.buddyBuoys.push({ sprite: buoy, ageMs: 0 });
         soundEngine.playSfx('boomerang');
       } else if (this.buddyId === 'wedge') {
@@ -1274,7 +1454,7 @@ export class GameScene extends Phaser.Scene {
           'boomerang-steel-0',
         );
         (feather.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
-        feather.setVelocity(this.facing * 260, 75);
+        feather.setVelocity(this.facing * 480, 140);
         this.buddyBuoys.push({ sprite: feather, ageMs: 0 });
       }
     }
@@ -1303,7 +1483,7 @@ export class GameScene extends Phaser.Scene {
       this.score += gained * 20;
       this.buddyCharge = Math.min(100, this.buddyCharge + 8);
       soundEngine.playSfx('coin');
-      this.spawnFloatingText(ix, iy - 10, `+$${gained}`, '#facc15');
+      this.spawnFloatingText(ix, iy - 18, `+$${gained}`, '#facc15');
     } else if (kind === 'surfboard') {
       this.hasSurfboard = true;
       this.score += 300;
@@ -1316,128 +1496,36 @@ export class GameScene extends Phaser.Scene {
       this.score += cfg.score;
       this.buddyCharge = Math.min(100, this.buddyCharge + 10);
       soundEngine.playSfx('snack');
-      this.spawnFloatingText(ix, iy - 10, `${cfg.label}!`, '#4ade80');
+      this.spawnFloatingText(ix, iy - 18, `${cfg.label.toUpperCase()}!`, '#4ade80');
     }
   }
 
   private updateCheckpointsAndSignposts(): void {
     for (const cp of this.checkpoints) {
-      if (!cp.activated && Math.abs(this.player.x - cp.x) < 34) {
+      if (!cp.activated && Math.abs(this.player.x - cp.x) < 68) {
         cp.activated = true;
         cp.sprite.setTexture('prop-checkpoint-on');
         this.respawnX = cp.x;
-        this.respawnY = cp.y - 12;
+        this.respawnY = cp.y - 30;
         this.vitality = Math.min(MAX_VITALITY, this.vitality + 40);
         soundEngine.playSfx('checkpoint');
-        this.spawnPixelBurst(cp.x, cp.y - 10, 0x4ade80, 12);
+        this.spawnPixelBurst(cp.x, cp.y - 20, 0x4ade80, 16);
         this.showToast(`CHECKPOINT: ${cp.label}!`, '#4ade80', 2200);
       }
     }
 
     for (const sign of this.signposts) {
-      if (!sign.shown && Math.abs(this.player.x - sign.x) < 42) {
+      if (!sign.shown && Math.abs(this.player.x - sign.x) < 78) {
         sign.shown = true;
-        this.showToast(sign.text, '#fef08a', 3000);
+        this.showToast(sign.text, '#fef08a', 3200);
       }
     }
-  }
-
-  private updateEnemies(dtMs: number): void {
-    const frozenByTrev = this.buddyActiveTimer > 0 && this.buddyId === 'bushie-trev';
-    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
-
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const enemy = this.enemies[i];
-      const spr = enemy.sprite;
-      const body = spr.body as Phaser.Physics.Arcade.Body;
-
-      if (frozenByTrev) {
-        body.setVelocity(0, 0);
-        spr.setTint(0x7dd3fc);
-      } else {
-        spr.clearTint();
-        const minX = enemy.homeX - enemy.patrolWidth / 2;
-        const maxX = enemy.homeX + enemy.patrolWidth / 2;
-        if (spr.x <= minX) enemy.dir = 1;
-        if (spr.x >= maxX) enemy.dir = -1;
-
-        body.setVelocityX(enemy.dir * enemy.speed);
-        spr.setFlipX(enemy.dir < 0);
-
-        if (enemy.flying) {
-          let targetY = enemy.homeY + Math.sin(this.elapsedSec * 3.5 + i) * 16;
-          // Magpies & Drop Bears swoop slightly when player nears!
-          if (
-            (enemy.type === 'magpie' || enemy.type === 'drop-bear') &&
-            Math.abs(this.player.x - spr.x) < 110 &&
-            this.player.y > spr.y
-          ) {
-            targetY = Math.min(285, enemy.homeY + 62);
-          }
-          spr.y = Phaser.Math.Linear(spr.y, targetY, 0.06);
-        } else {
-          // Cane Toads & Boxing Roos periodically hop!
-          if (enemy.type === 'cane-toad' || enemy.type === 'boxing-roo') {
-            enemy.hopTimer -= dtMs;
-            if (enemy.hopTimer <= 0 && (body.blocked.down || body.touching.down)) {
-              enemy.hopTimer = 1500 + Math.random() * 900;
-              body.setVelocityY(-260);
-            }
-          }
-        }
-      }
-
-      // Player vs Enemy contact
-      if (this.physics.overlap(this.player, spr)) {
-        const steveShield = this.buddyActiveTimer > 0 && this.buddyId === 'crikey-steve';
-        const isStomp = pBody.velocity.y > 40 && pBody.bottom <= spr.y + 8;
-
-        if (this.invincibleTimer > 0 || steveShield) {
-          this.damageEnemy(i, 3);
-        } else if (isStomp) {
-          this.player.setVelocityY(-300);
-          this.damageEnemy(i, 1);
-        } else {
-          this.damagePlayer(false);
-        }
-      }
-    }
-  }
-
-  private damageEnemy(index: number, dmg: number): void {
-    const enemy = this.enemies[index];
-    if (!enemy) return;
-    enemy.hp -= dmg;
-    if (enemy.hp > 0) {
-      soundEngine.playSfx('boss-hit');
-      enemy.sprite.setTintFill(0xffffff);
-      this.time.delayedCall(90, () => {
-        if (enemy.sprite.active) enemy.sprite.clearTint();
-      });
-      return;
-    }
-
-    const ex = enemy.sprite.x;
-    const ey = enemy.sprite.y;
-    this.spawnPixelBurst(ex, ey, 0xfacc15, 10);
-    enemy.sprite.destroy();
-    this.enemies.splice(index, 1);
-
-    this.score += 180;
-    this.buddyCharge = Math.min(100, this.buddyCharge + 14);
-    soundEngine.playSfx('egg-crack');
-
-    // Drop a shiny Dollarydoo coin!
-    const coin = this.pickupsGroup.create(ex, ey - 8, 'coin-dollarydoo-0') as Phaser.Physics.Arcade.Sprite;
-    coin.play('anim-coin');
-    coin.setData('kind', 'dollarydoo');
-    coin.setData('value', 5);
   }
 
   private updateSpawners(dtMs: number): void {
     const frozenByTrev = this.buddyActiveTimer > 0 && this.buddyId === 'bushie-trev';
     for (const sp of this.spawners) {
-      if (Math.abs(this.player.x - sp.x) > 560) continue;
+      if (Math.abs(this.player.x - sp.x) > 1050) continue;
       sp.timer -= dtMs;
       if (sp.timer <= 0 && !frozenByTrev) {
         sp.timer = sp.intervalMs;
@@ -1446,180 +1534,29 @@ export class GameScene extends Phaser.Scene {
           sp.y,
           'item-boulder',
         ) as Phaser.Physics.Arcade.Sprite;
+        boulder.setDepth(8);
         boulder.setVelocityX(-sp.speed);
         boulder.setBounce(0.35);
-        this.time.delayedCall(4500, () => {
+        this.time.delayedCall(4800, () => {
           if (boulder.active) boulder.destroy();
         });
       }
     }
 
     for (const obj of this.rollingBoulders.getChildren()) {
-      const spr = obj as Phaser.Physics.Arcade.Sprite;
-      spr.angle -= 8;
+      (obj as Phaser.Physics.Arcade.Sprite).angle -= 8;
     }
   }
 
-  private updateBoss(dtMs: number): void {
-    const bossDef = this.level.boss;
-    if (!this.bossSprite || this.bossDefeated) return;
-
-    // Trigger Boss Arena lock when player crosses threshold
-    if (!this.bossTriggered && this.player.x >= bossDef.arenaStartX + 36) {
-      this.bossTriggered = true;
-      this.cameras.main.setBounds(
-        bossDef.arenaStartX,
-        0,
-        this.level.worldWidth - bossDef.arenaStartX,
-        this.level.worldHeight,
-      );
-
-      // Seal arena left wall so player stays in the boss fight
-      this.arenaLeftWall = this.add.rectangle(bossDef.arenaStartX + 4, 180, 10, 360, 0x000000, 0);
-      this.physics.add.existing(this.arenaLeftWall, true);
-      this.physics.add.collider(this.player, this.arenaLeftWall);
-
-      soundEngine.playMusic('boss');
-      if (bossDef.archetype === 'mega-tram') {
-        soundEngine.playSfx('tram-bell');
-      } else {
-        soundEngine.playSfx('kookaburra');
-      }
-      this.showToast(`${bossDef.name.toUpperCase()}: "${bossDef.introQuip}"`, '#f87171', 3500);
-    }
-
-    if (!this.bossTriggered) return;
-
-    // Update Boss Projectiles
-    for (let i = this.bossProjectiles.length - 1; i >= 0; i--) {
-      const proj = this.bossProjectiles[i];
-      proj.ageMs += dtMs;
-      proj.sprite.angle += 9;
-      if (this.physics.overlap(this.player, proj.sprite)) {
-        proj.sprite.destroy();
-        this.bossProjectiles.splice(i, 1);
-        this.damagePlayer(false);
-        continue;
-      }
-      if (proj.ageMs > 3200) {
-        proj.sprite.destroy();
-        this.bossProjectiles.splice(i, 1);
-      }
-    }
-
-    if (this.bossHitFlashTimer > 0) {
-      this.bossHitFlashTimer = Math.max(0, this.bossHitFlashTimer - dtMs);
-      if (this.bossHitFlashTimer <= 0) {
-        this.bossSprite.clearTint();
-      }
-    }
-
-    const body = this.bossSprite.body as Phaser.Physics.Arcade.Body;
-    const minArenaX = bossDef.arenaStartX + 56;
-    const maxArenaX = this.level.worldWidth - 64;
-    const phase2 = this.bossHp <= Math.ceil(this.bossMaxHp * 0.5);
-    const speedMult = phase2 ? 1.28 : 1;
-
-    if (this.bossSprite.x <= minArenaX) this.bossDir = 1;
-    if (this.bossSprite.x >= maxArenaX) this.bossDir = -1;
-
-    body.setVelocityX(this.bossDir * bossDef.speed * speedMult);
-    this.bossSprite.setFlipX(this.bossDir > 0);
-
-    // Archetype-specific movement & attack telegraphs
-    if (bossDef.archetype === 'swoopzilla' || bossDef.archetype === 'bunyip') {
-      const hoverY = bossDef.archetype === 'bunyip' ? 210 : 185;
-      this.bossSprite.y = hoverY + Math.sin(this.elapsedSec * (phase2 ? 3.8 : 2.5)) * 58;
-    }
-
-    this.bossActionTimer -= dtMs;
-    if (this.bossActionTimer <= 0) {
-      this.bossActionTimer = phase2 ? 1450 : 2100;
-
-      if (
-        (bossDef.archetype === 'big-bruce' || bossDef.archetype === 'bazza-claw') &&
-        (body.blocked.down || body.touching.down)
-      ) {
-        body.setVelocityY(-410);
-      }
-
-      if (bossDef.archetype === 'mega-tram') {
-        soundEngine.playSfx('tram-bell');
-        this.bossDir = this.player.x < this.bossSprite.x ? -1 : 1;
-        body.setVelocityX(this.bossDir * bossDef.speed * 1.55);
-      }
-
-      // Fire telegraphed projectile toward player
-      const shots = bossDef.archetype === 'bunyip' && phase2 ? [-0.22, 0, 0.22] : [0];
-      const baseAngle = Phaser.Math.Angle.Between(
-        this.bossSprite.x,
-        this.bossSprite.y,
-        this.player.x,
-        this.player.y,
-      );
-      for (const spread of shots) {
-        const ang = baseAngle + spread;
-        const projKey =
-          bossDef.archetype === 'bazza-claw'
-            ? 'item-boulder'
-            : bossDef.archetype === 'bunyip'
-              ? 'egg-rotten'
-              : 'prop-rotten-cloud';
-        const pSpr = this.physics.add.sprite(this.bossSprite.x, this.bossSprite.y, projKey);
-        pSpr.setScale(0.8);
-        pSpr.setDepth(10);
-        (pSpr.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
-        pSpr.setVelocity(Math.cos(ang) * 185, Math.sin(ang) * 185);
-        this.bossProjectiles.push({ sprite: pSpr, ageMs: 0 });
-      }
-    }
-
-    // Contact with Boss
-    if (this.physics.overlap(this.player, this.bossSprite)) {
-      const pBody = this.player.body as Phaser.Physics.Arcade.Body;
-      const isStomp = pBody.velocity.y > 40 && pBody.bottom <= this.bossSprite.y + 4;
-      if (isStomp) {
-        this.player.setVelocityY(-340);
-        this.damageBoss(1);
-      } else {
-        this.damagePlayer(false);
-      }
-    }
-  }
-
-  private damageBoss(dmg: number): void {
-    if (!this.bossSprite || this.bossDefeated || this.bossHitFlashTimer > 0) return;
-
-    this.bossHp = Math.max(0, this.bossHp - dmg);
-    this.bossHitFlashTimer = 220;
-    this.bossSprite.setTintFill(0xffffff);
-    soundEngine.playSfx('boss-hit');
-    this.score += 150;
-    this.buddyCharge = Math.min(100, this.buddyCharge + 10);
-
-    if (this.bossHp <= 0) {
-      this.handleBossDefeat();
-    }
-  }
-
-  private handleBossDefeat(): void {
-    this.bossDefeated = true;
+  private handleBossDefeat(bx: number, by: number): void {
     this.isTransitioning = true;
     soundEngine.playSfx('boss-defeat');
     soundEngine.playMusic('victory');
+    this.cameras.main.shake(380, 0.01);
 
-    // Clear boss projectiles
-    for (const p of this.bossProjectiles) p.sprite.destroy();
-    this.bossProjectiles = [];
-
-    if (this.bossSprite) {
-      const bx = this.bossSprite.x;
-      const by = this.bossSprite.y;
-      this.spawnPixelBurst(bx, by, 0xfacc15, 28);
-      this.spawnPixelBurst(bx, by, 0x4ade80, 20);
-      this.bossSprite.destroy();
-      this.bossSprite = undefined;
-    }
+    this.spawnPixelBurst(bx, by, 0xfacc15, 36);
+    this.spawnPixelBurst(bx, by, 0x4ade80, 26);
+    this.enemyManager.spawnBouncyCoins(bx, by, 8, 5);
 
     this.score += 2000;
     this.dollarydoosCollected += this.level.isFinale ? 80 : 35;
@@ -1630,7 +1567,7 @@ export class GameScene extends Phaser.Scene {
       2800,
     );
 
-    this.time.delayedCall(2200, () => {
+    this.time.delayedCall(2400, () => {
       const payload: LevelClearPayload = {
         levelId: this.level.id,
         levelName: this.level.name,
@@ -1651,12 +1588,12 @@ export class GameScene extends Phaser.Scene {
 
   private handleWaterHazard(): void {
     if (this.buddyActiveTimer > 0 && (this.buddyId === 'hopo' || this.buddyId === 'wedge')) {
-      this.player.setVelocityY(-440);
+      this.player.setVelocityY(-760);
       soundEngine.playSfx('spring');
       this.showToast(
         this.buddyId === 'hopo' ? 'HOPO RESCUE BUOY BOUNCE!' : 'WEDGE SKY RESCUE!',
         '#38bdf8',
-        1500,
+        1600,
       );
       return;
     }
@@ -1668,33 +1605,31 @@ export class GameScene extends Phaser.Scene {
     if (this.buddyActiveTimer > 0 && this.buddyId === 'crikey-steve') return;
 
     this.tookDamage = true;
+    this.cameras.main.shake(150, 0.006);
 
-    // Surfboard absorbs 1 hit like classic Wonder Boy skateboard!
     if (!instantHazard && this.hasSurfboard) {
       this.hasSurfboard = false;
       this.hurtInvulnTimer = 1400;
-      this.player.setVelocityY(-260);
+      this.player.setVelocityY(-440);
       soundEngine.playSfx('hurt');
-      this.spawnPixelBurst(this.player.x, this.player.y + 10, 0xfacc15, 12);
+      this.spawnPixelBurst(this.player.x, this.player.y + 20, 0xfacc15, 16);
       this.showToast('SURFBOARD TOOK THE HIT!', '#facc15', 1600);
       return;
     }
 
-    // Akubra Armour absorbs 1 hit!
     if (!instantHazard && this.hasArmour) {
       this.hasArmour = false;
       this.hurtInvulnTimer = 1400;
-      this.player.setVelocityY(-260);
+      this.player.setVelocityY(-440);
       soundEngine.playSfx('hurt');
-      this.spawnPixelBurst(this.player.x, this.player.y, 0x38bdf8, 12);
+      this.spawnPixelBurst(this.player.x, this.player.y, 0x38bdf8, 16);
       this.showToast('AKUBRA ARMOUR SAVED YOU!', '#38bdf8', 1600);
       return;
     }
 
-    // Standard Wonder Boy Vitality hit
     this.vitality = Math.max(0, this.vitality - (instantHazard ? 45 : 32));
     this.hurtInvulnTimer = 1400;
-    this.player.setVelocityY(-270);
+    this.player.setVelocityY(-450);
     soundEngine.playSfx('hurt');
 
     if (this.vitality <= 0) {
@@ -1710,7 +1645,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.lives <= 0) {
       this.isTransitioning = true;
-      saveManager.setLives(3); // Reset lives to 3 on Game Over so retry feels fair
+      saveManager.setLives(3);
       this.showToast(`GAME OVER — ${reason}`, '#f87171', 2200);
       this.time.delayedCall(1900, () => {
         this.scene.start('RoadTripMapScene', { selectLevelId: this.level.id });
@@ -1727,9 +1662,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.hurtInvulnTimer = 1800;
 
-    // Respawn cleanly at last checkpoint or Boss Arena start if already in boss fight
-    const rx = this.bossTriggered ? this.level.boss.arenaStartX + 48 : this.respawnX;
-    const ry = this.bossTriggered ? 265 : this.respawnY;
+    const rx = this.bossController.triggered ? this.level.boss.arenaStartX + 96 : this.respawnX;
+    const ry = this.bossController.triggered ? 510 : this.respawnY;
     this.player.setPosition(rx, ry);
     this.player.setVelocity(0, 0);
     this.showToast(`${reason} (${this.lives} LIVES LEFT)`, '#fca5a5', 2200);
@@ -1742,7 +1676,7 @@ export class GameScene extends Phaser.Scene {
 
     this.tweens.add({
       targets: tile,
-      x: tile.x + 2,
+      x: tile.x + 4,
       duration: 50,
       yoyo: true,
       repeat: 5,
@@ -1762,15 +1696,15 @@ export class GameScene extends Phaser.Scene {
 
   private spawnPixelBurst(x: number, y: number, color: number, count: number): void {
     for (let i = 0; i < count; i++) {
-      const p = this.add.rectangle(x, y, 4, 4, color).setDepth(14);
+      const p = this.add.rectangle(x, y, 7, 7, color).setDepth(14);
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const dist = 16 + Math.random() * 34;
+      const dist = 28 + Math.random() * 58;
       this.tweens.add({
         targets: p,
         x: x + Math.cos(ang) * dist,
         y: y + Math.sin(ang) * dist,
         alpha: 0,
-        duration: 320 + Math.random() * 180,
+        duration: 340 + Math.random() * 200,
         onComplete: () => p.destroy(),
       });
     }
@@ -1779,21 +1713,20 @@ export class GameScene extends Phaser.Scene {
   private spawnFloatingText(x: number, y: number, msg: string, color: string): void {
     const txt = this.add
       .text(x, y, msg, {
-        fontFamily: '"Courier New", monospace',
-        fontSize: '10px',
-        fontStyle: 'bold',
+        fontFamily: ARCADE_FONT,
+        fontSize: '12px',
         color,
-        stroke: '#0f172a',
-        strokeThickness: 3,
+        stroke: '#020617',
+        strokeThickness: 5,
       })
       .setOrigin(0.5)
       .setDepth(16);
 
     this.tweens.add({
       targets: txt,
-      y: y - 24,
+      y: y - 48,
       alpha: 0,
-      duration: 750,
+      duration: 820,
       onComplete: () => txt.destroy(),
     });
   }
@@ -1834,13 +1767,14 @@ export class GameScene extends Phaser.Scene {
           : 'SUNNY';
     }
     if (this.level.weather === 'tropical-rain') return 'TROPICAL';
-    if (this.level.weather === 'outback-heat') return '42°C HEAT';
+    if (this.level.weather === 'outback-heat') return '42C HEAT';
     if (this.level.weather === 'alpine-wind') return 'ALPINE';
     return '';
   }
 
   private emitHudSnapshot(): void {
     const snapshot: HudSnapshot = {
+      hero: this.heroId,
       levelName: this.level.name,
       region: this.level.region,
       vitality: this.vitality,
@@ -1859,10 +1793,11 @@ export class GameScene extends Phaser.Scene {
       invincibleRatio: this.invincibleTimer / 9500,
       rottenCurseActive: this.rottenCurseTimer > 0,
       weatherLabel: this.getWeatherLabel(),
-      bossActive: this.bossTriggered && !this.bossDefeated,
+      bossActive: this.bossController.triggered && !this.bossController.defeated,
+      bossArchetype: this.level.boss.archetype,
       bossName: this.level.boss.name,
-      bossHp: this.bossHp,
-      bossMaxHp: this.bossMaxHp,
+      bossHp: this.bossController.hp,
+      bossMaxHp: this.bossController.maxHp,
       paused: this.isPaused,
     };
     this.events.emit('hud:update', snapshot);

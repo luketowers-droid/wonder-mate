@@ -6,7 +6,7 @@
   "region": "Queensland",
   "postcardText": "Sunny Brissie! Bounce off backyard Hills Hoists, team up with Bazza the Blue Heeler for Keepy-Uppy jumps, and topple Big Bruce!",
   "isFinale": false,
-  "mapPin": { "x": 458, "y": 174 },
+  "mapPin": { "x": 798, "y": 374 },
   "biome": "brisbane",
   "musicTrack": "suburbs",
   "weather": "none",
@@ -84,6 +84,23 @@
   ],
   "checkpoints": [
     { "x": 1965, "y": 286, "label": "SOUTH BANK MILK BAR" }
+  ],
+  "shopDoors": [
+    { "x": 540, "y": 285, "label": "BRISSIE MILK BAR" },
+    { "x": 2890, "y": 285, "label": "STORY BRIDGE SERVO" }
+  ],
+  "secretBlocks": [
+    { "x": 325, "y": 172, "reward": "coin-fountain" },
+    { "x": 1220, "y": 165, "reward": "dollarydoo-stash" },
+    { "x": 2340, "y": 135, "reward": "pavlova" }
+  ],
+  "decor": [
+    { "x": 115, "y": 296, "kind": "jacaranda" },
+    { "x": 410, "y": 280, "kind": "gum-tree" },
+    { "x": 1030, "y": 296, "kind": "jacaranda" },
+    { "x": 1490, "y": 296, "kind": "jacaranda" },
+    { "x": 2030, "y": 280, "kind": "gum-tree" },
+    { "x": 3300, "y": 296, "kind": "jacaranda" }
   ],
   "enemies": [
     { "x": 490, "y": 288, "type": "cane-toad", "patrolWidth": 120, "speed": 70 },

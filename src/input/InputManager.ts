@@ -22,6 +22,7 @@ export const virtualTouchState: VirtualTouchState = {
 export interface InputSnapshot {
   left: boolean;
   right: boolean;
+  upJustPressed: boolean;
   jumpHeld: boolean;
   jumpJustPressed: boolean;
   throwJustPressed: boolean;
@@ -44,6 +45,7 @@ export class InputManager {
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys: Record<string, Phaser.Input.Keyboard.Key> = {};
   private prevJump = false;
+  private prevUp = false;
   private prevThrow = false;
   private prevBuddy = false;
   private prevPause = false;
@@ -100,6 +102,7 @@ export class InputManager {
       return {
         left: false,
         right: false,
+        upJustPressed: false,
         jumpHeld: false,
         jumpJustPressed: false,
         throwJustPressed: false,
@@ -121,6 +124,11 @@ export class InputManager {
       Boolean(this.keys.D?.isDown) ||
       gp.right ||
       virtualTouchState.right;
+
+    const upHeld =
+      Boolean(this.cursors?.up?.isDown) ||
+      Boolean(this.keys.W?.isDown) ||
+      Boolean(this.keys.E?.isDown);
 
     const jumpHeld =
       Boolean(this.cursors?.up?.isDown) ||
@@ -146,13 +154,13 @@ export class InputManager {
 
     const pauseHeld =
       Boolean(this.keys.P?.isDown) ||
-      Boolean(this.keys.ESC?.isDown) ||
       gp.pause ||
       virtualTouchState.pause;
 
     const snapshot: InputSnapshot = {
       left,
       right,
+      upJustPressed: upHeld && !this.prevUp,
       jumpHeld,
       jumpJustPressed: jumpHeld && !this.prevJump,
       throwJustPressed: throwHeld && !this.prevThrow,
@@ -160,6 +168,7 @@ export class InputManager {
       pauseJustPressed: pauseHeld && !this.prevPause,
     };
 
+    this.prevUp = upHeld;
     this.prevJump = jumpHeld;
     this.prevThrow = throwHeld;
     this.prevBuddy = buddyHeld;

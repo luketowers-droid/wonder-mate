@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/SoundEngine';
+import { ARCADE_FONT, createArcadeButton, createArcadePanel } from '../entities/ArcadeUi';
 import { getNextCampaignLevelId } from '../levels/registry';
 import { BUDDY_PROFILES, calculateStageClearBonus, HERO_PROFILES } from '../state/GameRules';
 import { saveManager } from '../state/SaveManager';
 import type { LevelClearPayload } from '../types/game';
-
-const FONT = '"Courier New", Courier, monospace';
 
 export class LevelClearScene extends Phaser.Scene {
   private payload!: LevelClearPayload;
@@ -48,70 +47,85 @@ export class LevelClearScene extends Phaser.Scene {
       buddyId: this.payload.buddyId,
     });
 
-    // Backdrop
-    this.add.image(320, 180, this.payload.isFinale ? 'bg-sky-uluru' : 'bg-sky-sydney');
-    this.add.rectangle(320, 180, 640, 360, 0x0f172a, 0.72);
+    this.add
+      .image(640, 360, this.payload.isFinale ? 'bg-uluru' : 'bg-title')
+      .setDisplaySize(1280, 720);
+    this.add.rectangle(640, 360, 1280, 720, 0x07111e, 0.58);
 
-    const panel = this.add.rectangle(320, 180, 560, 316, 0x0f172a, 0.94).setStrokeStyle(3, 0xfacc15);
-    void panel;
+    createArcadePanel(this, 640, 360, 1080, 616, {
+      fill: 0x0b132b,
+      alpha: 0.94,
+      border: 0xfacc15,
+      accent: 0x92400e,
+    });
 
     const hero = HERO_PROFILES[this.payload.hero];
     const buddy = BUDDY_PROFILES[this.payload.buddyId];
 
-    // Header
     this.add
       .text(
-        320,
-        44,
+        640,
+        104,
         this.payload.isFinale
           ? 'FAIR DINKUM LEGEND! AUSTRALIA SAVED!'
           : `${this.payload.levelName.toUpperCase()} CLEARED!`,
         {
-          fontFamily: FONT,
-          fontSize: '19px',
-          fontStyle: 'bold',
+          fontFamily: ARCADE_FONT,
+          fontSize: '26px',
           color: '#facc15',
+          stroke: '#020617',
+          strokeThickness: 6,
         },
       )
       .setOrigin(0.5);
 
     this.add
       .text(
-        320,
-        66,
+        640,
+        150,
         this.payload.isFinale
           ? 'Digger the Kelpie & the Golden Meat Pie are safe back home!'
           : `"${hero.clearQuip}"  •  High-five from ${buddy.name}!`,
         {
-          fontFamily: FONT,
-          fontSize: '10px',
+          fontFamily: '"Courier New", monospace',
+          fontSize: '18px',
+          fontStyle: 'bold',
           color: '#86efac',
         },
       )
       .setOrigin(0.5);
 
-    // Character Showcase
-    const heroSprite = this.add.sprite(116, 124, `hero-${this.payload.hero}-run-0`).setScale(1.8);
-    heroSprite.play(`anim-hero-${this.payload.hero}-run`);
+    // HD Hero & Buddy Showcase
+    if (this.payload.hero === 'jacko') {
+      const hSpr = this.add.sprite(224, 286, 'hero-jacko-0').setScale(1.65);
+      hSpr.play('anim-hero-jacko-run');
+    } else {
+      const hImg = this.add.image(224, 286, 'hero-matilda').setScale(1.65);
+      this.tweens.add({ targets: hImg, y: 274, duration: 450, yoyo: true, repeat: -1 });
+    }
 
-    const buddySprite = this.add.sprite(524, 124, `${buddy.spriteKey}-0`).setScale(1.7);
-    buddySprite.play(`anim-${buddy.spriteKey}`);
+    const bImg = this.add.image(1056, 286, buddy.spriteKey).setScale(1.55);
+    this.tweens.add({ targets: bImg, y: 272, duration: 500, yoyo: true, repeat: -1 });
 
     if (this.payload.isFinale) {
-      const digger = this.add.sprite(174, 132, 'digger-kelpie-0').setScale(1.4);
+      const digger = this.add.sprite(336, 314, 'digger-kelpie-0').setScale(1.3);
       digger.play('anim-digger');
-      const pie = this.add.sprite(466, 130, 'golden-meat-pie').setScale(1.5);
-      this.tweens.add({ targets: pie, y: 122, duration: 700, yoyo: true, repeat: -1 });
+      const pie = this.add.sprite(944, 308, 'golden-meat-pie').setScale(1.4);
+      this.tweens.add({ targets: pie, y: 294, duration: 700, yoyo: true, repeat: -1 });
 
-      // All 6 Cameo Buddies cheering along the bottom banner!
       const allBuddies = ['hopo', 'bazza', 'macca', 'crikey-steve', 'bushie-trev', 'wedge'] as const;
       allBuddies.forEach((bId, idx) => {
-        const bSpr = this.add.sprite(145 + idx * 70, 260, `buddy-${bId}-0`).setScale(1.05);
-        bSpr.play(`anim-buddy-${bId}`);
+        const spr = this.add.image(280 + idx * 144, 524, `buddy-${bId}`).setScale(0.9);
+        this.tweens.add({
+          targets: spr,
+          y: 512,
+          duration: 480 + idx * 60,
+          yoyo: true,
+          repeat: -1,
+        });
       });
     }
 
-    // Score Breakdown
     const rows = [
       `STAGE SCORE ................ ${String(this.payload.baseScore).padStart(7, ' ')}`,
       `TUCKER BONUS (${this.payload.vitalityRemaining}%) ....... ${String(bonus.vitalityBonus).padStart(7, ' ')}`,
@@ -123,48 +137,32 @@ export class LevelClearScene extends Phaser.Scene {
     ];
 
     this.add
-      .text(320, 148, rows.join('\n'), {
-        fontFamily: FONT,
-        fontSize: '11px',
+      .text(640, 296, rows.join('\n'), {
+        fontFamily: ARCADE_FONT,
+        fontSize: '13px',
         color: '#f8fafc',
-        lineSpacing: 4,
+        lineSpacing: 12,
       })
       .setOrigin(0.5);
 
-    // High-Score 3-Letter Initials Entry if qualifying
     const qualifies = saveManager.isQualifyingHighScore(this.finalScore);
     if (qualifies) {
-      const hsY = this.payload.isFinale ? 228 : 244;
+      const hsY = this.payload.isFinale ? 452 : 488;
       this.add
-        .text(224, hsY, 'NEW HIGH SCORE! TYPE INITIALS:', {
-          fontFamily: FONT,
-          fontSize: '10px',
-          fontStyle: 'bold',
+        .text(460, hsY, 'NEW HIGH SCORE! INITIALS:', {
+          fontFamily: ARCADE_FONT,
+          fontSize: '12px',
           color: '#38bdf8',
         })
         .setOrigin(0.5);
 
       this.initialsText = this.add
-        .text(380, hsY, `[ ${this.initials} ]`, {
-          fontFamily: FONT,
-          fontSize: '13px',
-          fontStyle: 'bold',
+        .text(720, hsY, `[ ${this.initials} ]`, {
+          fontFamily: ARCADE_FONT,
+          fontSize: '18px',
           color: '#facc15',
           backgroundColor: '#1e293b',
-          padding: { x: 6, y: 2 },
-        })
-        .setOrigin(0.5);
-
-      const saveBtn = this.add
-        .rectangle(466, hsY, 82, 22, 0x15803d)
-        .setStrokeStyle(1, 0xfacc15)
-        .setInteractive({ useHandCursor: true });
-      const saveLbl = this.add
-        .text(466, hsY, 'SAVE', {
-          fontFamily: FONT,
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: '#ffffff',
+          padding: { x: 12, y: 6 },
         })
         .setOrigin(0.5);
 
@@ -173,11 +171,13 @@ export class LevelClearScene extends Phaser.Scene {
         this.initialsSaved = true;
         saveManager.recordHighScore(this.initials, this.finalScore, this.payload.levelName);
         soundEngine.playSfx('shop-buy');
-        saveLbl.setText('SAVED!');
-        saveBtn.setFillStyle(0x166534);
+        this.initialsText?.setColor('#4ade80');
       };
 
-      saveBtn.on('pointerdown', commitInitials);
+      createArcadeButton(this, 874, hsY, 136, 40, 'SAVE', commitInitials, {
+        fill: 0x15803d,
+        fontSize: '11px',
+      });
 
       this.input.keyboard?.on('keydown', (evt: KeyboardEvent) => {
         if (this.initialsSaved) return;
@@ -193,24 +193,32 @@ export class LevelClearScene extends Phaser.Scene {
       });
     }
 
-    // Navigation Buttons
-    const btnY = 304;
-    this.createActionButton(210, btnY, 178, 30, 'VISIT SERVO SHOP', 0x1d4ed8, () => {
-      this.autoSaveHighScoreIfPending();
-      this.scene.start('ServoShopScene', { returnLevelId: nextLevelId ?? this.payload.levelId });
-    });
-
-    this.createActionButton(
+    createArcadeButton(
+      this,
       430,
-      btnY,
-      194,
-      30,
+      604,
+      340,
+      54,
+      "VISIT BIG DAVE'S SERVO",
+      () => {
+        this.autoSaveHighScoreIfPending();
+        this.scene.start('ServoShopScene', { returnLevelId: nextLevelId ?? this.payload.levelId });
+      },
+      { fill: 0x1d4ed8, hoverFill: 0x2563eb, fontSize: '12px' },
+    );
+
+    createArcadeButton(
+      this,
+      850,
+      604,
+      360,
+      54,
       nextLevelId ? 'NEXT AUSSIE REGION →' : 'AUSTRALIA MAP →',
-      0x15803d,
       () => {
         this.autoSaveHighScoreIfPending();
         this.scene.start('RoadTripMapScene', { selectLevelId: nextLevelId ?? this.payload.levelId });
       },
+      { fill: 0x15803d, hoverFill: 0x16a34a, fontSize: '12px' },
     );
   }
 
@@ -219,29 +227,5 @@ export class LevelClearScene extends Phaser.Scene {
       this.initialsSaved = true;
       saveManager.recordHighScore(this.initials || 'AUS', this.finalScore, this.payload.levelName);
     }
-  }
-
-  private createActionButton(
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    label: string,
-    fill: number,
-    onClick: () => void,
-  ): void {
-    const rect = this.add
-      .rectangle(x, y, w, h, fill)
-      .setStrokeStyle(2, 0xfacc15)
-      .setInteractive({ useHandCursor: true });
-    this.add
-      .text(x, y, label, {
-        fontFamily: FONT,
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5);
-    rect.on('pointerdown', onClick);
   }
 }
